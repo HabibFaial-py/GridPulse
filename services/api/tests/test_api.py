@@ -70,6 +70,52 @@ def test_rejects_invalid_cors_configuration(origin: str) -> None:
         Settings(_env_file=None, cors_origins=(origin,))
 
 
+@pytest.mark.parametrize(
+    "value",
+    [
+        ' ["https://frontend.example"] ',
+        "'[\"https://frontend.example\"]'",
+        '"["https://frontend.example"]"',
+        r'"[\"https://frontend.example\"]"',
+        " https://frontend.example ",
+    ],
+)
+def test_cors_environment_accepts_hosting_dashboard_formats(
+    monkeypatch: pytest.MonkeyPatch, value: str
+) -> None:
+    monkeypatch.setenv("GRIDPULSE_CORS_ORIGINS", value)
+    assert Settings(_env_file=None).cors_origins == ("https://frontend.example",)
+
+
+@pytest.mark.parametrize(
+    "value", ["*", "https://frontend.example/", '["https://frontend.example",]']
+)
+def test_cors_environment_rejects_invalid_values(
+    monkeypatch: pytest.MonkeyPatch, value: str
+) -> None:
+    monkeypatch.setenv("GRIDPULSE_CORS_ORIGINS", value)
+    with pytest.raises(ValidationError, match="GRIDPULSE_CORS_ORIGINS"):
+        Settings(_env_file=None)
+
+
+@pytest.mark.anyio
+async def test_cors_environment_controls_browser_preflight(monkeypatch: pytest.MonkeyPatch) -> None:
+    origin = "https://frontend.example"
+    monkeypatch.setenv("GRIDPULSE_CORS_ORIGINS", f"http://localhost:3000, {origin}")
+    async with httpx.AsyncClient(
+        transport=httpx.ASGITransport(create_app(Settings(_env_file=None))), base_url="http://test"
+    ) as client:
+        headers = {"Access-Control-Request-Method": "POST", "Origin": origin}
+        allowed = await client.options("/api/v1/configuration/validate", headers=headers)
+        rejected = await client.options(
+            "/api/v1/configuration/validate", headers={**headers, "Origin": "https://other.example"}
+        )
+    assert allowed.status_code == 200
+    assert allowed.headers["Access-Control-Allow-Origin"] == origin
+    assert rejected.status_code == 400
+    assert "Access-Control-Allow-Origin" not in rejected.headers
+
+
 @pytest.mark.anyio
 async def test_browser_optimization_request(client: httpx.AsyncClient) -> None:
     url = "/api/v1/demo/optimize"

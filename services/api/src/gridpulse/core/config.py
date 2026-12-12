@@ -1,11 +1,12 @@
 """Environment configuration for the FastAPI process."""
 
+import json
 import re
-from typing import Literal
+from typing import Annotated, Literal
 from urllib.parse import urlsplit
 
 from pydantic import AliasChoices, Field, SecretStr, field_validator, model_validator
-from pydantic_settings import BaseSettings, SettingsConfigDict
+from pydantic_settings import BaseSettings, NoDecode, SettingsConfigDict
 
 
 class Settings(BaseSettings):
@@ -13,7 +14,10 @@ class Settings(BaseSettings):
         env_prefix="GRIDPULSE_", env_file=".env", extra="ignore", hide_input_in_errors=True
     )
 
-    cors_origins: tuple[str, ...] = ("http://localhost:3000", "http://127.0.0.1:3000")
+    cors_origins: Annotated[tuple[str, ...], NoDecode] = (
+        "http://localhost:3000",
+        "http://127.0.0.1:3000",
+    )
     log_level: Literal["DEBUG", "INFO", "WARNING", "ERROR"] = "INFO"
     weather_cache_seconds: int = Field(default=1800, ge=60, le=21600)
     analysis_concurrency: int = Field(default=2, ge=1, le=4)
@@ -115,6 +119,33 @@ class Settings(BaseSettings):
             )
         return self
 
+    @field_validator("cors_origins", mode="before")
+    @classmethod
+    def parse_cors_origins(cls, value: object) -> object:
+        if not isinstance(value, str):
+            return value
+
+        value = value.strip()
+        # Hosted dashboards can preserve outer quotes copied from shell examples.
+        if len(value) >= 2 and value[0] == value[-1] == '"':
+            try:
+                value = json.loads(value)
+            except json.JSONDecodeError:
+                value = value[1:-1]
+        elif len(value) >= 2 and value[0] == value[-1] == "'":
+            value = value[1:-1]
+
+        value = value.strip()
+        if value.startswith("["):
+            try:
+                return json.loads(value)
+            except json.JSONDecodeError as exc:
+                raise ValueError(
+                    "GRIDPULSE_CORS_ORIGINS must be a JSON array or a comma-separated list"
+                ) from exc
+
+        return tuple(origin.strip() for origin in value.split(","))
+
     @field_validator("cors_origins")
     @classmethod
     def validate_origins(cls, origins: tuple[str, ...]) -> tuple[str, ...]:
@@ -129,7 +160,7 @@ class Settings(BaseSettings):
                 or any(character.isspace() for character in origin)
                 or "*" in origin
             ):
-                raise ValueError("CORS entries must be exact HTTP(S) origins")
+                raise ValueError("GRIDPULSE_CORS_ORIGINS entries must be exact HTTP(S) origins")
             # Accessing port also rejects malformed or out-of-range values.
             if parts.port is not None and parts.port == 0:
                 raise ValueError("CORS origin ports must be non-zero")

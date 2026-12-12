@@ -1,5 +1,14 @@
 # Project status
 
+## Render CORS configuration
+
+`GRIDPULSE_CORS_ORIGINS` accepts a single URL, comma-separated URLs or a JSON
+array. Each entry still uses an explicit HTTP(S) origin. The fix handles
+outer quotes that may be pasted into Render's environment editor.
+
+Ruff lint and formatting checks passed, along with all 94 backend tests.
+Regression coverage checks environment parsing and browser preflight behavior.
+
 ## Consumer product and marketing
 
 The public site renders without waiting for a forecast. It includes an

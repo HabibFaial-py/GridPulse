@@ -69,7 +69,7 @@ Run the API and web applications in separate PowerShell terminals. From `service
 
 | Variable | Runtime | Default and purpose |
 | --- | --- | --- |
-| `GRIDPULSE_CORS_ORIGINS` | API | JSON array containing `http://localhost:3000` and `http://127.0.0.1:3000`. List exact web origins without a trailing slash. |
+| `GRIDPULSE_CORS_ORIGINS` | API | JSON array or comma-separated list of exact web origins without a trailing slash. For one frontend, paste its URL directly into Render's **Value** field. Local defaults are `http://localhost:3000` and `http://127.0.0.1:3000`. |
 | `GRIDPULSE_LOG_LEVEL` | API | `INFO`. Application logger threshold, with `DEBUG`, `WARNING` and `ERROR` also accepted. |
 | `NEXT_PUBLIC_API_BASE_URL` | Web | `http://127.0.0.1:8000`. Public absolute API origin, inlined at frontend build time. |
 

@@ -1,0 +1,142 @@
+"""Environment configuration for the FastAPI process."""
+
+import re
+from typing import Literal
+from urllib.parse import urlsplit
+
+from pydantic import AliasChoices, Field, SecretStr, field_validator, model_validator
+from pydantic_settings import BaseSettings, SettingsConfigDict
+
+
+class Settings(BaseSettings):
+    model_config = SettingsConfigDict(
+        env_prefix="GRIDPULSE_", env_file=".env", extra="ignore", hide_input_in_errors=True
+    )
+
+    cors_origins: tuple[str, ...] = ("http://localhost:3000", "http://127.0.0.1:3000")
+    log_level: Literal["DEBUG", "INFO", "WARNING", "ERROR"] = "INFO"
+    weather_cache_seconds: int = Field(default=1800, ge=60, le=21600)
+    analysis_concurrency: int = Field(default=2, ge=1, le=4)
+    supabase_url: str = Field(default="", validation_alias="SUPABASE_URL")
+    supabase_publishable_key: str = Field(default="", validation_alias="SUPABASE_PUBLISHABLE_KEY")
+    supabase_jwt_issuer: str = Field(default="", validation_alias="SUPABASE_JWT_ISSUER")
+    supabase_jwt_audience: str = Field(
+        default="authenticated", validation_alias="SUPABASE_JWT_AUDIENCE"
+    )
+    supabase_secret_key: SecretStr = Field(
+        default=SecretStr(""),
+        validation_alias=AliasChoices("SUPABASE_SECRET_KEY", "SUPABASE_TWIN_SECRET_KEY"),
+    )
+    telegram_bot_token: SecretStr = Field(
+        default=SecretStr(""), validation_alias="TELEGRAM_BOT_TOKEN"
+    )
+    telegram_bot_username: str = Field(default="", validation_alias="TELEGRAM_BOT_USERNAME")
+    telegram_webhook_secret: SecretStr = Field(
+        default=SecretStr(""), validation_alias="TELEGRAM_WEBHOOK_SECRET"
+    )
+    scheduler_secret: SecretStr = Field(default=SecretStr(""), validation_alias="SCHEDULER_SECRET")
+    app_public_url: str = Field(default="http://127.0.0.1:3000", validation_alias="APP_PUBLIC_URL")
+    notifications_enabled: bool = Field(default=False, validation_alias="NOTIFICATIONS_ENABLED")
+    job_batch_size: int = Field(default=6, ge=1, le=20, validation_alias="JOB_BATCH_SIZE")
+    job_lease_seconds: int = Field(
+        default=180, ge=150, le=600, validation_alias="JOB_LEASE_SECONDS"
+    )
+    job_max_attempts: int = Field(default=3, ge=1, le=5, validation_alias="JOB_MAX_ATTEMPTS")
+
+    @property
+    def scheduler_configured(self) -> bool:
+        return bool(
+            self.supabase_secret_key.get_secret_value() and self.scheduler_secret.get_secret_value()
+        )
+
+    @property
+    def telegram_configured(self) -> bool:
+        return bool(
+            self.supabase_secret_key.get_secret_value()
+            and self.telegram_bot_token.get_secret_value()
+            and self.telegram_webhook_secret.get_secret_value()
+            and self.telegram_bot_username
+        )
+
+    @model_validator(mode="after")
+    def check_automation(self):
+        token = self.telegram_bot_token.get_secret_value()
+        webhook = self.telegram_webhook_secret.get_secret_value()
+        scheduler = self.scheduler_secret.get_secret_value()
+        if token and not re.fullmatch(r"[0-9]{5,20}:[A-Za-z0-9_-]{20,100}", token):
+            raise ValueError("Invalid Telegram token format")
+        if self.telegram_bot_username and not re.fullmatch(
+            r"[A-Za-z][A-Za-z0-9_]{4,31}", self.telegram_bot_username
+        ):
+            raise ValueError("Supply the Telegram bot username without @")
+        if any(
+            value and not re.fullmatch(r"[A-Za-z0-9_-]{32,256}", value)
+            for value in (webhook, scheduler)
+        ):
+            raise ValueError("Automation secrets need 32–256 URL-safe characters")
+        if webhook and webhook == scheduler:
+            raise ValueError("Use independent Telegram and scheduler secrets")
+        # Production delivery must point at the hosted application.
+        self.app_public_url = self.app_public_url.rstrip("/")
+        self.validate_origins((self.app_public_url,))
+        if self.notifications_enabled and not (
+            self.telegram_configured
+            and self.scheduler_configured
+            and self.app_public_url.startswith("https://")
+        ):
+            raise ValueError(
+                "Notifications require Telegram, scheduler, Supabase and HTTPS app settings"
+            )
+        return self
+
+    @model_validator(mode="after")
+    def check_supabase(self):
+        if bool(self.supabase_url) != bool(self.supabase_publishable_key):
+            raise ValueError("Configure both SUPABASE_URL and SUPABASE_PUBLISHABLE_KEY")
+        if self.supabase_jwt_audience != "authenticated" or (
+            self.supabase_jwt_issuer and not self.supabase_url
+        ):
+            raise ValueError(
+                "Supabase claims must match the configured project and authenticated role"
+            )
+        if self.supabase_url:
+            self.supabase_url = self.supabase_url.rstrip("/")
+            origin = urlsplit(self.supabase_url)
+            if (
+                origin.scheme != "https"
+                or not origin.hostname
+                or origin.username
+                or origin.path
+                or origin.query
+                or origin.fragment
+                or not self.supabase_publishable_key.startswith("sb_publishable_")
+                or self.supabase_jwt_issuer not in ("", self.supabase_url + "/auth/v1")
+                or self.supabase_jwt_audience != "authenticated"
+            ):
+                raise ValueError("Use an HTTPS Supabase project origin and a publishable key")
+        secret = self.supabase_secret_key.get_secret_value()
+        if secret and (not self.supabase_url or not secret.startswith("sb_secret_")):
+            raise ValueError(
+                "Privileged storage requires a configured Supabase project and server secret"
+            )
+        return self
+
+    @field_validator("cors_origins")
+    @classmethod
+    def validate_origins(cls, origins: tuple[str, ...]) -> tuple[str, ...]:
+        for origin in origins:
+            parts = urlsplit(origin)
+            if (
+                parts.scheme not in {"http", "https"}
+                or not parts.hostname
+                or parts.username is not None
+                or parts.password is not None
+                or origin != f"{parts.scheme}://{parts.netloc}"
+                or any(character.isspace() for character in origin)
+                or "*" in origin
+            ):
+                raise ValueError("CORS entries must be exact HTTP(S) origins")
+            # Accessing port also rejects malformed or out-of-range values.
+            if parts.port is not None and parts.port == 0:
+                raise ValueError("CORS origin ports must be non-zero")
+        return origins

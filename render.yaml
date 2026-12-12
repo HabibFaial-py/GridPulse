@@ -1,0 +1,16 @@
+services:
+  - type: web
+    name: gridpulse-api
+    runtime: docker
+    plan: free
+    rootDir: services/api
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    healthCheckPath: /health
+    envVars:
+      - key: GRIDPULSE_CORS_ORIGINS
+        sync: false
+      - key: APP_PUBLIC_URL
+        sync: false
+      - key: NOTIFICATIONS_ENABLED
+        value: 'false'

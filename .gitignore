@@ -1,0 +1,36 @@
+# Local configuration and credentials
+.env
+supabase/.temp/
+.env.*
+!.env.example
+*.pem
+*.key
+*.sqlite*
+*.db
+
+# Python
+.venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+dist/
+.uv-cache/
+
+# Web
+node_modules/
+.next/
+out/
+coverage/
+*.tsbuildinfo
+next-env.d.ts
+.npm-cache/
+
+# Local data and tooling
+data/generated/
+data/raw/
+.ipynb_checkpoints/
+*.log

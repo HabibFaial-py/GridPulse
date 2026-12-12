@@ -1,0 +1,119 @@
+import { z } from "zod";
+import { dispatchSchema } from "./dispatch-api";
+
+const number = z.number();
+const series = z.array(number).length(48);
+const bands = z.array(z.array(number).length(49)).length(3);
+export const forecastSchema = z.object({
+  mode: z.enum(["live", "adjusted", "synthetic"]),
+  source: z.string(),
+  status: z.enum(["live", "cached", "stale", "synthetic"]),
+  valid_from: z.iso.datetime({ offset: true }),
+  valid_until: z.iso.datetime({ offset: true }),
+  retrieved_at: z.iso.datetime({ offset: true }).nullable(),
+  age_seconds: number.nullable(),
+  peak_start: z.iso.datetime({ offset: true }).nullable(),
+  daily_kwh: number,
+  peak_kw: number,
+  solar_kw: series,
+  essential_kw: series,
+  fixed_kw: series,
+  assumptions: z.string(),
+  warnings: z.array(z.string()),
+  peak_slots: z.array(z.number().int()).default([]),
+  weather: z
+    .object({ temperature_c: series, cloud_percent: series, wind_ms: series })
+    .nullable(),
+});
+const metrics = z.object({
+  reliability: number,
+  sampling_interval: z.array(number).length(2),
+  reserve_shortfall_probability: number,
+  minimum_soc_probability: number,
+  expected_unserved_kwh: number,
+  expected_essential_unserved_kwh: number,
+  expected_cost: number,
+  cost_percentiles: z.array(number).length(3),
+  soc_percentiles: bands,
+  terminal_kwh: number,
+  battery_throughput_kwh: number,
+  peak_import_kwh: number,
+  missed_appliance_minutes: number,
+});
+const recommendation = z.object({
+  reserve_soc: number,
+  reliability: number,
+  expected_cost: number,
+  target_met: z.boolean(),
+  cost_delta: number,
+  reliability_delta: number,
+  messages: z.array(z.string()),
+});
+export const analysisSchema = z.object({
+  forecast: forecastSchema,
+  optimized: metrics,
+  baseline: metrics,
+  recommendation,
+  risk_inputs: z.object({ count: number, seed: number }),
+  simulation_ms: number,
+  plan: dispatchSchema.extend({
+    profile_kind: z.enum(["live", "adjusted", "synthetic"]),
+  }),
+  comparison: z.object({
+    deterministic_cost_difference: number,
+    expected_cost_difference: number,
+    deterministic_comparable: z.boolean(),
+    stochastic_comparable: z.boolean(),
+  }),
+  candidate_failures: z.array(
+    z.object({ reserve_soc: number, reason: z.string() }),
+  ),
+});
+export type Forecast = z.infer<typeof forecastSchema>;
+export type Analysis = z.infer<typeof analysisSchema>;
+
+async function post(path: string, payload: object, signal: AbortSignal) {
+  const base = process.env.NEXT_PUBLIC_API_BASE_URL || "http://127.0.0.1:8000";
+  const response = await fetch(new URL("/api/v1/" + path, base), {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payload),
+    signal: AbortSignal.any([signal, AbortSignal.timeout(110_000)]),
+  });
+  const json = await response.json();
+  if (!response.ok) {
+    const detail = z
+      .object({ error: z.object({ message: z.string() }) })
+      .safeParse(json);
+    throw new Error(
+      detail.success
+        ? detail.data.error.message
+        : "The analysis request failed.",
+    );
+  }
+  return json;
+}
+export async function fetchForecast(payload: object, signal: AbortSignal) {
+  return forecastSchema.parse(await post("forecast", payload, signal));
+}
+export async function runAnalysis(payload: object, signal: AbortSignal) {
+  return analysisSchema.parse(await post("analysis", payload, signal));
+}
+
+export async function previewMessage(analysis: Analysis, created_at: string) {
+  const { forecast, plan, optimized, recommendation, comparison } = analysis;
+  return z.object({ text: z.string() }).parse(
+    await post(
+      "copilot/preview",
+      {
+        forecast,
+        plan,
+        optimized,
+        recommendation,
+        comparison,
+        created_at,
+      },
+      AbortSignal.timeout(12_000),
+    ),
+  ).text;
+}

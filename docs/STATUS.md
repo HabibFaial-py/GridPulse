@@ -1,0 +1,136 @@
+# Project status
+
+## Session 05 · Energy Copilot and launch preparation
+
+`/copilot` generates today's and tomorrow's plans and previews the same deterministic
+message format used for Telegram. Today's message shows upcoming actions and labels
+full-day totals and the midnight battery assumption. Accounts can link a private chat,
+opt in, set the local delivery time and household, queue a test, disconnect or delete
+their cloud account. The job runner and webhook require dedicated credentials.
+
+Migration `20261211000300_gridpulse_automation.sql` adds job leasing, update deduplication,
+account linking and durable notification state. Scheduled Twin publication retains the
+latest completed snapshot on failures. GitHub Actions activation, Docker and Render
+settings are documented in the [launch runbook](LAUNCH_RUNBOOK.md).
+
+- Ruff lint/format and **80 backend tests** passed. TypeScript, ESLint, **9 frontend
+  tests** and the production Next.js build passed.
+- The production browser at 390 px completed no-credential guest onboarding, generated
+  a 500-scenario plan and previewed its message. The Twin rendered and the guest
+  settings page indicated that Telegram delivery requires an account.
+- Embedded PostgreSQL applied all three migrations. A controlled run checked link
+  confirmation, duplicate updates, account separation, timezone-based scheduling,
+  idempotent enqueue, rate-limit retry, abandoned send recovery and account deletion.
+  Hosted Supabase and Telegram delivery still require cloud configuration.
+- Docker rebuilt successfully after a local disk-space issue. The non-root container
+  passed its health check, generated a 500-scenario analysis over 48 slots, and previewed
+  the message with a 512 MiB cap and one CPU. A post-run memory sample was **239 MiB**,
+  which does not measure peak memory or establish hosting capacity.
+
+## Session 04 · Guest workspace and Supabase integration
+
+The local product includes household onboarding, an energy dashboard, schedule, What-If
+simulator, outage risk, history, configuration, settings and public calculators. Guests
+can save one household, preferences and up to eight analyses in the browser. The public
+Karachi Digital Twin uses a separate curated input and caches computed results. The
+original scientific workbench is available at `/reference`.
+
+Supabase SSR auth and owner-scoped persistence are implemented. The two PostgreSQL
+migrations define account and public reference records, explicit grants, ownership RLS,
+composite foreign keys and atomic account preference writes. A cloud project, redirect
+and email configuration, and two test accounts are required to verify cloud behavior.
+[Setup procedure](DEPLOYMENT.md#optional-supabase-setup).
+
+Local Windows verification completed with zero Supabase credentials. Chrome completed
+guest setup at 390 px, changed solar and battery specifications, ran 500 scenarios,
+opened all 48 schedule rows, compared a What-If run, reopened and deleted saved history,
+and persisted preferences through reload. The calculator handled zero load, and the
+protected account page showed the unavailable notice. The public Twin generated a real
+weather-based analysis using Open-Meteo and the existing solver. Direct anonymous
+installation, analysis and preference requests returned HTTP 401.
+
+Locked uv sync, Ruff lint and format, 74 backend tests, TypeScript, ESLint, 9 frontend tests
+and the Next.js production build passed. Both migrations parsed with PostgreSQL grammar.
+They have yet to be applied to a database. Notification preferences are saved for a
+future delivery integration.
+
+## Session 03 · Weather-aware planning and outage risk
+
+The dashboard uses Open-Meteo hourly weather, pvlib PVWatts, configurable estimated loads,
+the existing MILP and paired NumPy scenario replay. It also supports synthetic and
+user-adjusted inputs. A rule-based baseline and a bounded search over reserve preferences
+share the same physical model and random conditions. The original reference endpoints
+and interactive deterministic planner are available.
+
+**Observed live run.** On December 11, 2026 at 18:47 PKT the application retrieved
+Karachi weather for December 12. The 48 half-hour estimates produced 23.9644 kWh AC,
+peaking at 3.7243 kW in the interval starting at noon. Estimated ambient temperature
+ranged from 19.625 to 27.475 °C with mean cloud cover of 6.19%. The deterministic
+plan imported 7.3068 kWh, ended at 6 kWh and cost PKR 308.32 at the illustrative tariff.
+The deterministic baseline cost PKR 406.61.
+
+| Observed outcome over 500 scenarios, seed 42 | Baseline | Selected optimized plan |
+| --- | ---: | ---: |
+| All essential demand served | 97.0% | 97.8% |
+| Expected variable cost (PKR) | 382.70 | 343.23 |
+| Expected essential energy unserved (kWh) | 0.00771 | 0.00365 |
+| Expected total energy unserved (kWh) | 0.05571 | 0.02121 |
+| Preferred 40% reserve breached | 17.4% | 100% |
+| Expected peak-period import (kWh) | 4.54 | 3.03 |
+| Expected terminal energy (kWh) | 5.60 | 5.74 |
+
+The optimized reliability estimate had a Wilson 95% sampling interval of 96.10–98.77%.
+The stochastic cost difference includes different service and ending energy. The tested
+reserve settings fell short of the 98% sample target. The selected alternative was 20%
+with the same 97.8% sampled reliability and PKR 336.62 expected cost. The paired simulation
+took 50.7 ms and all dispatch, replay and candidate comparisons took 435.5 ms in this run,
+excluding provider access, profile construction and HTTP serialization.
+
+**Verification.** Locked uv sync, Ruff lint and format, 72 backend tests, strict TypeScript,
+ESLint, 9 frontend tests and the Next.js production build passed. A production Chrome smoke
+check exercised a real weather-based solve, the uncertainty chart, a mobile viewport,
+adjusted synthetic solar and the explicit fallback after a simulated provider failure.
+Tests cover hourly alignment, conserved irradiance, cache coalescing and stale expiry,
+zero-error schedule replay, seeded outages, battery constraints and interrupted appliances.
+
+The prototype uses typical PV and demand parameters and illustrative outage distributions.
+There are no measured household production labels or feeder-specific calibration in this
+repository. Provider access and cache contents are per process. See [data sources](DATA_SOURCES.md)
+and [model conventions](ENERGY_MODEL.md) for interpretation.
+
+## Session 02 · Interactive day-ahead dispatch
+
+The reference dashboard solves a synthetic day through `POST /api/v1/demo/optimize`. Its policy controls set the grid connection limit, export and grid-charging permissions, illustrative export price, preferred reserve and minimum terminal charge. The independent Python engine uses SciPy 1.18.1 and HiGHS. It returns 48 balanced half-hour dispatches, 49 battery boundaries, continuous appliance runs, unmet energy and net grid cost.
+
+On Windows, the locked uv environment synchronized successfully. Ruff lint and format checks passed, along with 67 pytest cases. TypeScript, ESLint, 9 frontend tests and the production Next.js build passed. Chrome exercised the actual API through the production dashboard, displayed 48 dispatch rows at 375 px width, and recalculated the plan after policy changes. The default scenario imported 4.4195 kWh, finished with 6 kWh stored and incurred an illustrative net grid cost of PKR 198.7975.
+
+The model assumes advance knowledge of solar, demand and grid availability for the entire reference day. Baseline comparisons, weather integration and stochastic risk remain future work. See [model assumptions](ENERGY_MODEL.md).
+
+## Milestone 0 · Foundation
+
+GridPulse AI has an independent FastAPI service and Next.js web application, with service-local lockfiles, explicit environment defaults and GitHub Actions validation. The public dashboard reads the real local API and displays capacities, initial battery SoC, synthetic AC solar power and household fixed demand. The versioned API returns the validated Karachi reference day and publishes OpenAPI. The scenario is fully generated from deterministic code.
+
+### Milestone 0 verification
+
+Verification used Windows PowerShell, Python 3.12.16, uv 0.13.13, Node.js 26.14.0 and npm 11.21.3.
+
+| Check | Result |
+| --- | --- |
+| `uv sync --locked` | Passed |
+| `uv run --locked ruff check .` | Passed |
+| `uv run --locked ruff format --check .` | Passed |
+| `uv run --locked pytest` | 61 passed |
+| `npm.cmd install` and `npm.cmd ci` | Passed |
+| `npm.cmd run typecheck` | Passed |
+| `npm.cmd run lint` | Passed with zero ESLint warnings |
+| `npm.cmd test` | 7 passed |
+| `npm.cmd run build` | Passed |
+| Local Uvicorn startup and HTTP smoke | Health and reference requests returned 200. The response had 48 intervals from 00:00 to 23:30 at UTC+05:00. |
+| Browser smoke against Next.js development and production servers with local FastAPI | Verified the local JSON request, both rendered charts, accessible data rows and 375 px layout. Simulated HTTP 503 and 204 responses verified the error, retry and empty states. |
+| GitHub Actions | Workflow added. Hosted jobs have yet to run. |
+
+ESLint 9.39.5 generates an npm deprecation notice. The bundled Next.js lint plugins still declare peer support through ESLint 9. Next.js and web dependency versions are recorded in `apps/web/package-lock.json`, and Python versions in `services/api/uv.lock`.
+
+The Next.js configuration disables automatic agent-file generation. The repository uses the root `AGENTS.md` as its project guide.
+
+The foundation uses synthetic day curves, a scripted grid schedule and an illustrative unverified tariff. Session 02 adds the first optimization results on that fixture. Future comparisons use the [evaluation methodology](BENCHMARKS.md).

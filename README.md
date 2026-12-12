@@ -11,7 +11,7 @@ is configured.
 | --- | --- |
 | Public | `/`, `/twin`, `/calculator`, `/reference` |
 | Planning | `/onboarding`, `/dashboard` (Today), `/schedule` (Energy Plan), `/outage` (Outage Planner), `/what-if` (What-If Lab), `/risk` |
-| Daily Copilot | `/copilot` · today and tomorrow plans with notification previews |
+| Daily Copilot | `/copilot` · today and tomorrow plans with email previews |
 | Saved data and settings | `/history`, `/household`, `/settings` |
 | Accounts | `/login`, `/register`, `/recover`, `/account` |
 
@@ -19,9 +19,11 @@ The public Karachi reference household uses the same forecast, solver and outage
 It shows the reference installation and source status for live, cached, stale or
 synthetic data. Saved forecasts and simulated reliability describe modeled outcomes.
 
-Telegram linking and PostgreSQL-backed automation can be activated after cloud setup.
-The [launch runbook](docs/LAUNCH_RUNBOOK.md) covers configuration, deployment and
-verification. Guest mode includes message previews from computed plans.
+Brevo delivers daily energy emails to accounts that opt in with a verified
+Supabase email address. The PostgreSQL-backed scheduler also refreshes the
+public reference. Guest mode includes email previews from computed plans.
+The [launch runbook](docs/LAUNCH_RUNBOOK.md) covers SMTP, transactional delivery
+and deployment.
 
 GridPulse AI is an advisory-first platform for exploring household solar generation, batteries and load shedding in Karachi, Pakistan. Milestone 0 delivers a public reference dashboard backed by a deterministic synthetic household. The API provides system assumptions and half-hour profiles for solar production, fixed demand, grid availability and illustrative tariffs.
 

@@ -10,9 +10,10 @@ from pydantic import ValidationError
 
 from gridpulse.api.analysis import calculate
 from gridpulse.forecasting.planning import AnalysisInput
+from gridpulse.integrations.brevo import Delivery
 from gridpulse.integrations.open_meteo import WeatherUnavailable
-from gridpulse.integrations.telegram import Delivery
-from gridpulse.jobs.copilot import digest, prepare_household, saved_message
+from gridpulse.jobs.copilot import prepare_household, saved_message
+from gridpulse.jobs.email import email_content, plan_email
 from gridpulse.optimization.dispatch import InfeasibleDispatch, SolverUnavailable
 from gridpulse.repositories.supabase import CloudError
 
@@ -36,7 +37,7 @@ async def process(job, request, run_id):
         return Delivery("completed"), None
 
     notice = await row(repo, "notification_deliveries", id=f"eq.{job['notification_id']}")
-    if not notice or notice["status"] != "pending":
+    if not notice or notice["status"] != "pending" or notice["channel"] != "email":
         return Delivery("cancelled", "notification_cancelled"), None
     if not settings.notifications_enabled:
         return Delivery("cancelled", "notifications_disabled"), None
@@ -76,7 +77,14 @@ async def process(job, request, run_id):
         return Delivery("ready"), saved["id"]
 
     if notice["notification_type"] == "test":
-        message = "GridPulse test notification. Telegram is connected to your account."
+        message = email_content(
+            "GridPulse test email",
+            [
+                "You requested this test from your GridPulse account.",
+                "Daily updates follow the delivery preferences you set.",
+            ],
+            settings.app_public_url,
+        )
     else:
         saved = None
         if notice["analysis_id"] and installation:
@@ -91,17 +99,26 @@ async def process(job, request, run_id):
             saved
             and saved["configuration_snapshot"].get("updated_at") == installation["updated_at"]
         ):
-            message = digest(saved_message(saved), settings.app_public_url)
+            message = plan_email(saved_message(saved), settings.app_public_url)
         else:
-            message = (
-                "GridPulse could not prepare a current household plan for this delivery window. "
-                f"Review your household and rerun the plan at {settings.app_public_url}/copilot"
+            message = email_content(
+                "GridPulse plan unavailable",
+                [
+                    "A current household plan was unavailable for this delivery window.",
+                    "Review your household and run a new analysis.",
+                ],
+                settings.app_public_url,
             )
 
-    recipient = await repo.rpc("begin_delivery", {"job_id": job["id"], "run_id": run_id})
+    recipient = await repo.rpc(
+        "begin_email_delivery",
+        {"job_id": job["id"], "run_id": run_id, "daily_budget": settings.notification_daily_budget},
+    )
     if not recipient:
         return Delivery("cancelled", "subscription_changed"), None
-    return await state.telegram.send(recipient["chat_id"], message), None
+    if recipient.get("budget_exhausted"):
+        return Delivery("failed", "email_budget"), None
+    return await state.brevo.send(recipient["email"], message), None
 
 
 async def run_jobs(request):
@@ -146,7 +163,7 @@ async def run_jobs(request):
                 outcome = Delivery("failed", outcome.category)
             delay = outcome.delay or min(900, 60 * 2 ** (job["attempts"] - 1))
             await repo.rpc(
-                "finish_job",
+                "finish_email_job",
                 {
                     "job_id": job["id"],
                     "run_id": run_id,
@@ -154,11 +171,18 @@ async def run_jobs(request):
                     "category": outcome.category,
                     "retry_seconds": delay,
                     "saved_analysis": saved_id,
+                    "provider_id": outcome.provider_id,
                 },
             )
-            summary = {"kind": job["kind"], "status": outcome.outcome, "category": outcome.category}
+            summary = {
+                "kind": job["kind"],
+                "status": "accepted" if outcome.outcome == "sent" else outcome.outcome,
+                "category": outcome.category,
+            }
             logger.info(json.dumps({"event": "automation_job", **summary}))
             outcomes.append(summary)
+            if outcome.category == "brevo_rate_limit":
+                break
     finally:
         await repo.rpc("scheduler_lock", {"run_id": run_id, "seconds": 0})
     return {"status": "completed", "jobs": outcomes}

@@ -1,5 +1,52 @@
 # Project status
 
+## Brevo email notifications
+
+GridPulse generates HTML and plain-text daily plan emails from computed analyses.
+Guests can preview them. Signed-in users can opt in with their verified email,
+select a household and delivery time, queue a test and unsubscribe.
+
+The existing PostgreSQL worker and GitHub scheduler now deliver through Brevo.
+Migration `20261212000100_gridpulse_brevo_email.sql` was applied to the hosted
+project after its dry run listed that migration alone. It preserves Telegram
+history, revokes the old bot RPC privileges and keeps existing users opted out
+of email until they choose to subscribe.
+
+- Read-only catalog checks confirmed RLS on both new tables and the new RPC
+  grants. A rolled-back hosted test verified recipient ownership, the test
+  cooldown, daily deduplication, provider ID persistence, quota and unsubscribe.
+  A follow-up query found zero verification accounts.
+- Ruff lint and formatting, 85 backend tests, TypeScript, ESLint, nine frontend
+  tests and the Next.js production build passed. Mobile Chrome generated a
+  guest plan and rendered both email formats. The legacy webhook returned 404.
+- Brevo credentials and sender verification are pending. Delivery remains
+  disabled locally. No real email was sent. Brevo API acceptance is recorded
+  separately from inbox delivery. Auth SMTP remains a separate setup step in
+  the [launch runbook](LAUNCH_RUNBOOK.md).
+
+## Live Supabase integration
+
+The local frontend and API use the hosted Supabase project. The frontend
+receives the project URL and publishable key. The API reads the private key
+from its ignored environment file. The local Auth origin is
+`http://127.0.0.1:3000` with exact verification and recovery callback URLs.
+Email confirmation stays enabled.
+
+- Supabase CLI v3 previewed and applied the accounts, public reference and
+  automation migrations in order. Read-only catalog checks confirmed 12 RLS
+  tables, the six public or owner policies, and the composite ownership
+  foreign keys. Anonymous writes to these tables are denied.
+- Production build, 82 backend tests and nine frontend tests passed. The
+  local login, registration and recovery pages render with Auth enabled.
+  Anonymous cloud requests and invalid access tokens return HTTP 401.
+  The guest reference page renders, and the API published a reference analysis
+  to the hosted database.
+- Signed-in persistence, session refresh and cross-account behavior still
+  need the browser check with verified accounts. The database catalog check
+  verified policy definitions and privileges.
+- Notification delivery was disabled during initial Supabase setup.
+  Hosted Auth email delivery remains unverified.
+
 ## Decision-first product redesign
 
 Today presents modeled appliance and outage actions, energy flows by half-hour,

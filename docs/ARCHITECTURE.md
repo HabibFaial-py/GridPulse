@@ -26,9 +26,11 @@ validates the bearer token against the project's Auth API before forwarding the 
 token to PostgREST. PostgreSQL enforces RLS and owner-consistent installation relationships.
 The Digital Twin uses its own curated input and public tables. The worker's server-only
 credential is used for job operations, publication and account deletion. Account reads
-and writes remain caller-scoped. A bot secret authenticates incoming Telegram requests.
+and writes remain caller-scoped. Brevo credentials stay inside the backend
+notification transport.
 
 GitHub Actions calls the scheduler endpoint. PostgreSQL claims jobs atomically and
 tracks delivery status through lease expiry, retry and completion. An uncertain send
-closes without automatic retry. Telegram uses a one-time deep link, capped confirmation
-attempts, and explicit daily opt-in.
+closes without automatic retry. The worker resolves each verified Supabase
+email and reserves quota immediately before sending. Preferences and recipient
+validation enforce explicit daily opt-in.

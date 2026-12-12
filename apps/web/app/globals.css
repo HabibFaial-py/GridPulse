@@ -149,6 +149,7 @@ p { text-wrap: pretty; }
 .record-list .toolbar { margin: 0; }
 .record-list .toolbar > div { flex: 1 1 12rem; }
 .message-preview { white-space: pre-wrap; overflow-wrap: anywhere; padding: .9rem; border-radius: .45rem; background: var(--tint); font-size: .9rem; }
+.email-preview { display: block; width: 100%; min-height: 33rem; margin-block: .65rem; border: 1px solid var(--line); border-radius: .5rem; }
 .planner { margin-top: 2rem; border-top: 1px solid var(--line); padding-top: 1.4rem; }
 
 .landing { padding-top: clamp(2.1rem, 6.8vw, 6rem); }

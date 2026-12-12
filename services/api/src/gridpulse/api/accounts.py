@@ -37,7 +37,7 @@ class Preferences(EnergyModel):
     target_reliability: Annotated[float, Field(ge=0, le=1)] = 0.98
     notifications_enabled: bool = False
     notification_time: Annotated[time, Field(strict=False)] = time(8)
-    notification_channel: Literal["telegram", "email"] = "telegram"
+    notification_channel: Literal["telegram", "email"] = "email"
 
     @field_validator("timezone")
     @classmethod

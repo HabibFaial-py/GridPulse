@@ -1,6 +1,6 @@
 # Local startup and deployment
 
-Follow the [launch runbook](LAUNCH_RUNBOOK.md) for Supabase, Telegram, GitHub Actions,
+Follow the [launch runbook](LAUNCH_RUNBOOK.md) for Supabase, GitHub Actions,
 Render and Vercel configuration. Local guest planning works with all cloud settings empty.
 
 ## Optional Supabase setup
@@ -12,15 +12,15 @@ in a later deployment.
 1. Create a Supabase project. Copy its HTTPS project URL and publishable key into the
    matching frontend and backend variables in the two example environment files.
 2. From the repository root, authenticate the Supabase CLI, link the project and
-   apply the versioned migrations in order. Run `supabase init` once if
-   `supabase/config.toml` is absent. Inspect the dry run before pushing.
+   apply the versioned migrations in order. With CLI v3, run `supabase init`
+   only if the directory lacks both `supabase/config.jsonc` and
+   `supabase/config.toml`. Inspect the dry run before pushing.
 
    ```powershell
-   supabase init
-   supabase login
-   supabase link --project-ref YOUR_PROJECT_REF
-   supabase db push --dry-run
-   supabase db push
+   npx.cmd --yes supabase@3.6.0 login
+   npx.cmd --yes supabase@3.6.0 link --project-ref YOUR_PROJECT_REF
+   npx.cmd --yes supabase@3.6.0 db push --remote --dry-run --skip-vault
+   npx.cmd --yes supabase@3.6.0 db push --remote --skip-vault
    ```
 
 3. Under Auth URL Configuration set the Site URL to the frontend origin, and allow
@@ -29,8 +29,9 @@ in a later deployment.
    hosted equivalents before deployment. Use the same hostname throughout a sign-in
    flow. Set `NEXT_PUBLIC_SITE_URL` to the canonical origin without a trailing slash
    in hosted environments.
-4. Enable email/password and confirmation, and configure SMTP or supported email
-   delivery. Default PKCE redirects require the browser that initiated the flow.
+4. Enable email/password and confirmation. Add the verified sender and SMTP
+   credentials from Brevo in Supabase Authentication under SMTP Settings.
+   Default PKCE redirects require the browser that initiated the flow.
    For token-hash templates send confirmation to
    `/auth/callback?token_hash={{ .TokenHash }}&type=email` and recovery to
    `/auth/callback?token_hash={{ .TokenHash }}&type=recovery` on the app origin.
@@ -43,6 +44,10 @@ in a later deployment.
 7. Public Twin writes are optional. Set `SUPABASE_SECRET_KEY` only on the API
    server to publish curated results. The publishable key may read public snapshots.
    A real project is required to verify migrations, email, OAuth and RLS isolation.
+
+Keep `NOTIFICATIONS_ENABLED=false` until a verified Brevo sender, backend
+transactional API key and scheduler are configured. Supabase Auth email
+delivery uses the separate SMTP settings in the Supabase dashboard.
 
 Backend validation derives the JWT issuer from `SUPABASE_URL/auth/v1` and uses audience
 `authenticated`. Ordinary account requests use the verified user's bearer token.
@@ -75,6 +80,8 @@ No environment variable or external credential is required locally. Use `service
 - Deploy `apps/web` on Vercel and set the public Render API origin before building. Vercel Hobby is intended for personal, non-commercial use and has plan limits. [Vercel Hobby plan](https://vercel.com/docs/plans/hobby).
 - Deploy `services/api` on a Render Python web service. Use a locked uv install and bind Uvicorn to `0.0.0.0` on Render's assigned port. Keep the web-origin allowlist narrow and check `/health`. Free instances have operational limitations, including idle spin-down. [Render free services](https://render.com/docs/free).
 - Plan for Supabase Auth and Postgres with row-level security and reviewed migrations. Store provider credentials on the backend.
-- Introduce Open-Meteo and Telegram through backend adapters. Validate non-commercial API eligibility, attribution, quotas, Telegram consent and secret handling before enabling scheduled recommendations. [Open-Meteo terms](https://open-meteo.com/en/terms).
+- Configure Brevo and the scheduler using the launch runbook. Validate the
+  weather API terms, email quotas and user opt-in before enabling daily plans.
+  [Open-Meteo terms](https://open-meteo.com/en/terms).
 
 Revalidate free-tier hosting limits and API access terms before any deployment. The local demo does not require Docker or cloud accounts.

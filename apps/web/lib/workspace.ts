@@ -113,7 +113,7 @@ export const defaultPreferences: Preferences = {
   default_installation_id: null,
   notifications_enabled: false,
   notification_time: "08:00",
-  notification_channel: "telegram",
+  notification_channel: "email",
 };
 export type Saved = {
   id: string;

@@ -9,4 +9,4 @@
 - Keep secrets, private telemetry and bulk datasets out of Git and browser bundles. Use explicit CORS origins, restrict operational access and record any new credential in the appropriate example file by name only.
 - Keep all recommendations advisory. Review assumptions, permissions and use terms before public deployment.
 - Keep guest records on the device and account records behind verified Supabase sessions and owner-scoped database access. Never reuse an account token or private household to publish a public Digital Twin result.
-- Keep Telegram linking and the scheduler behind verified identities and dedicated secrets. Treat uncertain sends as `unknown`. Document evidence for cloud checks in the launch runbook.
+- Keep email settings and tests behind verified identities, and the scheduler behind its dedicated secret. Treat uncertain sends as `unknown`. Document evidence for cloud checks in the launch runbook.

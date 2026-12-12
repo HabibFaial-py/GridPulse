@@ -19,8 +19,8 @@ from gridpulse.api.routes import router
 from gridpulse.api.twin import TwinCache
 from gridpulse.api.twin import router as twin_router
 from gridpulse.core.config import Settings
+from gridpulse.integrations.brevo import BrevoClient
 from gridpulse.integrations.open_meteo import WeatherProvider
-from gridpulse.integrations.telegram import TelegramClient
 from gridpulse.repositories.supabase import CloudError, SupabaseRepository
 
 VERSION = version("gridpulse")
@@ -48,7 +48,12 @@ def create_app(settings: Settings | None = None) -> CORSMiddleware:
     app.include_router(account_router)
     app.include_router(twin_router)
     app.state.cloud = SupabaseRepository(settings)
-    app.state.telegram = TelegramClient(settings.telegram_bot_token.get_secret_value())
+    app.state.brevo = BrevoClient(
+        settings.brevo_api_key.get_secret_value(),
+        settings.brevo_sender_email,
+        settings.brevo_sender_name,
+        settings.brevo_reply_to_email,
+    )
     app.state.twin = TwinCache()
     app.state.weather = WeatherProvider(settings.weather_cache_seconds)
     app.state.analysis_slots = asyncio.Semaphore(settings.analysis_concurrency)

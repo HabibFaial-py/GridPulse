@@ -78,12 +78,11 @@ class SupabaseRepository:
         trusted_ops.update(
             ("POST", f"rpc/gp_{rpc}")
             for rpc in (
-                "telegram_update",
                 "scheduler_lock",
                 "enqueue_jobs",
                 "claim_job",
-                "begin_delivery",
-                "finish_job",
+                "begin_email_delivery",
+                "finish_email_job",
             )
         )
         if privileged and (token or (method, table) not in trusted_ops):

@@ -142,9 +142,16 @@ export async function runReplan(payload: object) {
   );
 }
 
-export async function previewMessage(analysis: Analysis, created_at: string) {
+const emailPreviewSchema = z.object({
+  subject: z.string(),
+  text: z.string(),
+  html: z.string(),
+});
+export type EmailPreview = z.infer<typeof emailPreviewSchema>;
+
+export async function previewEmail(analysis: Analysis, created_at: string) {
   const { forecast, plan, optimized, recommendation, comparison } = analysis;
-  return z.object({ text: z.string() }).parse(
+  return emailPreviewSchema.parse(
     await post(
       "copilot/preview",
       {
@@ -157,5 +164,5 @@ export async function previewMessage(analysis: Analysis, created_at: string) {
       },
       AbortSignal.timeout(12_000),
     ),
-  ).text;
+  );
 }

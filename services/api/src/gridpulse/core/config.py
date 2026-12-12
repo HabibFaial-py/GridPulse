@@ -27,12 +27,12 @@ class Settings(BaseSettings):
         default=SecretStr(""),
         validation_alias=AliasChoices("SUPABASE_SECRET_KEY", "SUPABASE_TWIN_SECRET_KEY"),
     )
-    telegram_bot_token: SecretStr = Field(
-        default=SecretStr(""), validation_alias="TELEGRAM_BOT_TOKEN"
-    )
-    telegram_bot_username: str = Field(default="", validation_alias="TELEGRAM_BOT_USERNAME")
-    telegram_webhook_secret: SecretStr = Field(
-        default=SecretStr(""), validation_alias="TELEGRAM_WEBHOOK_SECRET"
+    brevo_api_key: SecretStr = Field(default=SecretStr(""), validation_alias="BREVO_API_KEY")
+    brevo_sender_email: str = Field(default="", validation_alias="BREVO_SENDER_EMAIL")
+    brevo_sender_name: str = Field(default="GridPulse", validation_alias="BREVO_SENDER_NAME")
+    brevo_reply_to_email: str = Field(default="", validation_alias="BREVO_REPLY_TO_EMAIL")
+    notification_daily_budget: int = Field(
+        default=100, ge=1, le=200, validation_alias="NOTIFICATION_DAILY_BUDGET"
     )
     scheduler_secret: SecretStr = Field(default=SecretStr(""), validation_alias="SCHEDULER_SECRET")
     app_public_url: str = Field(default="http://127.0.0.1:3000", validation_alias="APP_PUBLIC_URL")
@@ -50,42 +50,36 @@ class Settings(BaseSettings):
         )
 
     @property
-    def telegram_configured(self) -> bool:
+    def brevo_configured(self) -> bool:
         return bool(
-            self.supabase_secret_key.get_secret_value()
-            and self.telegram_bot_token.get_secret_value()
-            and self.telegram_webhook_secret.get_secret_value()
-            and self.telegram_bot_username
+            self.brevo_api_key.get_secret_value()
+            and self.brevo_sender_email
+            and self.brevo_sender_name
         )
 
     @model_validator(mode="after")
     def check_automation(self):
-        token = self.telegram_bot_token.get_secret_value()
-        webhook = self.telegram_webhook_secret.get_secret_value()
         scheduler = self.scheduler_secret.get_secret_value()
-        if token and not re.fullmatch(r"[0-9]{5,20}:[A-Za-z0-9_-]{20,100}", token):
-            raise ValueError("Invalid Telegram token format")
-        if self.telegram_bot_username and not re.fullmatch(
-            r"[A-Za-z][A-Za-z0-9_]{4,31}", self.telegram_bot_username
-        ):
-            raise ValueError("Supply the Telegram bot username without @")
-        if any(
-            value and not re.fullmatch(r"[A-Za-z0-9_-]{32,256}", value)
-            for value in (webhook, scheduler)
-        ):
+        if scheduler and not re.fullmatch(r"[A-Za-z0-9_-]{32,256}", scheduler):
             raise ValueError("Automation secrets need 32–256 URL-safe characters")
-        if webhook and webhook == scheduler:
-            raise ValueError("Use independent Telegram and scheduler secrets")
+        for address in (self.brevo_sender_email, self.brevo_reply_to_email):
+            if address and (
+                len(address) > 254
+                or not re.fullmatch(r"[^\s@<>]+@[^\s@<>.]+(?:\.[^\s@<>.]+)+", address)
+            ):
+                raise ValueError("Brevo sender and reply-to settings must be email addresses")
+        if not self.brevo_sender_name.strip() or len(self.brevo_sender_name) > 100:
+            raise ValueError("Supply a Brevo sender name of at most 100 characters")
         # Production delivery must point at the hosted application.
         self.app_public_url = self.app_public_url.rstrip("/")
         self.validate_origins((self.app_public_url,))
         if self.notifications_enabled and not (
-            self.telegram_configured
+            self.brevo_configured
             and self.scheduler_configured
             and self.app_public_url.startswith("https://")
         ):
             raise ValueError(
-                "Notifications require Telegram, scheduler, Supabase and HTTPS app settings"
+                "Notifications require Brevo, scheduler, Supabase and HTTPS app settings"
             )
         return self
 

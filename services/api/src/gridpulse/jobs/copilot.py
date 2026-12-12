@@ -164,9 +164,8 @@ def digest(data: MessageInput, base_url: str, now: datetime | None = None):
     lines.append(
         f"All essential demand served in {data.optimized.reliability:.1%} of simulated days."
     )
-    if data.recommendation.target_met:
-        lines.append(f"Modeled reserve preference: {data.recommendation.reserve_soc:.0%}.")
-    else:
+    lines.append(f"Modeled reserve preference: {data.recommendation.reserve_soc:.0%}.")
+    if not data.recommendation.target_met:
         lines.append("The tested reserve settings fell short of the reliability target.")
     if elapsed:
         lines.append(
@@ -176,17 +175,6 @@ def digest(data: MessageInput, base_url: str, now: datetime | None = None):
     else:
         lines.append("The plan assumes the starting charge saved for midnight.")
 
-    pending = [run for run in plan.appliance_runs if run.start >= current]
-    for run in pending[:5]:
-        lines.append(
-            f"{run.name}: {run.start.astimezone(KARACHI):%H:%M}–"
-            f"{run.end.astimezone(KARACHI):%H:%M} PKT."
-        )
-    next_charge = next(
-        (s.start for s in plan.intervals if s.start >= current and s.battery_charge_kw > 0.01), None
-    )
-    if next_charge:
-        lines.append(f"Next planned charging slot: {next_charge.astimezone(KARACHI):%H:%M} PKT.")
     upcoming_outages = []
     for i, slot in enumerate(plan.intervals):
         if not slot.grid_available and (i == 0 or plan.intervals[i - 1].grid_available):
@@ -194,5 +182,18 @@ def digest(data: MessageInput, base_url: str, now: datetime | None = None):
                 upcoming_outages.append(slot.start.astimezone(KARACHI).strftime("%H:%M"))
     if upcoming_outages:
         lines.append(f"Scheduled outages start at {', '.join(upcoming_outages[:5])} PKT.")
+    next_charge = next(
+        (s.start for s in plan.intervals if s.start >= current and s.battery_charge_kw > 0.01), None
+    )
+    if next_charge:
+        lines.append(f"Next planned charging slot: {next_charge.astimezone(KARACHI):%H:%M} PKT.")
+    pending = sorted(
+        (run for run in plan.appliance_runs if run.start >= current), key=lambda run: run.start
+    )
+    for run in pending:
+        lines.append(
+            f"{run.name}: {run.start.astimezone(KARACHI):%H:%M}–"
+            f"{run.end.astimezone(KARACHI):%H:%M} PKT."
+        )
     lines.append("Advisory plan · estimated demand and simulated reliability.")
     return "\n".join([*lines, link])

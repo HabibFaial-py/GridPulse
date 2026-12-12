@@ -2,7 +2,11 @@
 
 import Link from "next/link";
 import { useRef, useState } from "react";
-import { runAnalysis, previewMessage } from "../lib/analysis-api";
+import {
+  runAnalysis,
+  previewEmail,
+  type EmailPreview,
+} from "../lib/analysis-api";
 import { openRecord, useWorkspace } from "../lib/use-workspace";
 import {
   cloudRun,
@@ -18,7 +22,7 @@ export function Copilot({ mode, days }: { mode: Mode; days: string[] }) {
   const { state, error: loadError } = useWorkspace(mode);
   const [selected, setSelected] = useState("");
   const [pending, setPending] = useState<number | null>(null);
-  const [message, setMessage] = useState("");
+  const [message, setMessage] = useState<EmailPreview | null>(null);
   const [error, setError] = useState("");
   const [recent, setRecent] = useState<Saved[]>([]);
   const locked = useRef(false);
@@ -43,7 +47,7 @@ export function Copilot({ mode, days }: { mode: Mode; days: string[] }) {
     locked.current = true;
     setPending(offset);
     setError("");
-    setMessage("");
+    setMessage(null);
     try {
       let entry;
       if (record) entry = await openRecord(record, mode);
@@ -70,7 +74,7 @@ export function Copilot({ mode, days }: { mode: Mode; days: string[] }) {
       }
       if (!entry.result) throw new Error("This analysis has no saved result.");
       if (!record) setRecent((prev) => [entry, ...prev]);
-      setMessage(await previewMessage(entry.result, entry.created_at));
+      setMessage(await previewEmail(entry.result, entry.created_at));
     } catch (cause) {
       setError(
         cause instanceof Error ? cause.message : "The Copilot request failed.",
@@ -84,8 +88,8 @@ export function Copilot({ mode, days }: { mode: Mode; days: string[] }) {
     <section className="dashboard product">
       <h1>Daily notifications</h1>
       <p className="profile-meta">
-        Preview the actions that would go into your daily message. Each plan uses
-        your saved midnight charge estimate.
+        Preview your daily energy email. Each plan uses your saved midnight
+        charge estimate.
       </p>
       {!state && !loadError && <p role="status">Loading household…</p>}
       {(loadError || error) && (
@@ -109,7 +113,7 @@ export function Copilot({ mode, days }: { mode: Mode; days: string[] }) {
               disabled={pending !== null}
               onChange={(e) => {
                 setSelected(e.target.value);
-                setMessage("");
+                setMessage(null);
                 setError("");
               }}
             >
@@ -185,19 +189,26 @@ export function Copilot({ mode, days }: { mode: Mode; days: string[] }) {
       )}
       {message && (
         <section className="card notice">
-          <h2>Notification preview</h2>
+          <h2>Email preview</h2>
           <p className="profile-note">
             {mode === "account"
               ? "Automatic delivery is managed in notification settings."
-              : "Guest preview · Telegram delivery requires a connected account."}
+              : "Guest preview · Sign in to receive email."}
           </p>
-          <div className="message-preview" aria-live="polite">
-            {message}
-          </div>
+          <iframe
+            title={message.subject}
+            sandbox=""
+            srcDoc={message.html}
+            className="email-preview"
+          />
+          <details>
+            <summary>Plain-text email</summary>
+            <pre className="message-preview">{message.text}</pre>
+          </details>
         </section>
       )}
       <p className="link-row">
-        <Link href="/settings" className="secondary-action">
+        <Link href="/settings#email-notifications" className="secondary-action">
           Notification settings
         </Link>
       </p>

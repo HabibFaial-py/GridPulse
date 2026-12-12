@@ -17,4 +17,4 @@
 
 - Evaluate optional residual correction using authentic, licensed and time-aligned measured PV production.
 - Calibrate household demand models and uncertainty against consented data.
-- Run daily advisory recommendations and optionally deliver them through Telegram with consent, retry and deduplication.
+- Run daily advisory recommendations and optionally deliver them through Brevo with verified email consent, retry and deduplication.

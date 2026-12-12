@@ -3,7 +3,14 @@
 import Link from "next/link";
 import { useId, useRef, useState, type FormEvent } from "react";
 import { runReplan, type ReplanResult } from "../lib/analysis-api";
-import { energy, endOf, percent, power, timeOf } from "../lib/energy-view";
+import {
+  energy,
+  endOf,
+  formatRuntime,
+  percent,
+  power,
+  timeOf,
+} from "../lib/energy-view";
 import { useWorkspace } from "../lib/use-workspace";
 import { defaultConfig, type Configuration, type Mode } from "../lib/workspace";
 import { EnergyIcon } from "./energy-icon";
@@ -32,7 +39,11 @@ export function OutagePlanner({
     ) ?? state?.homes[0];
   return (
     <section className="dashboard product">
-      <h1>{calculator ? "Home energy calculators" : "Outage Planner"}</h1>
+      <h1>
+        {calculator
+          ? "Home energy calculators"
+          : "How long will my battery last?"}
+      </h1>
       <p className="profile-meta">
         Check how long your battery might cover the appliances you need and see
         what changes when you adjust the load.
@@ -61,6 +72,7 @@ function OutageInputs({
   name?: string;
   calculator: boolean;
 }) {
+  const chargeId = useId();
   const [loads, setLoads] = useState(appliances);
   const [battery, setBattery] = useState(configuration.battery.capacity_kwh);
   const [start, setStart] = useState(
@@ -93,14 +105,42 @@ function OutageInputs({
       sum + (item.enabled ? (item.watts * item.quantity) / 1000 : 0),
     0,
   );
-  const solarServed = Math.min(solar, inverter, load);
   const usable =
     (((battery * Math.max(0, start - floor)) / 100) * efficiency) / 100;
-  const fromBattery = Math.max(0, load - solarServed);
-  const canPower =
-    fromBattery <=
-    Math.min(batteryPower, Math.max(0, inverter - solarServed)) + 1e-8;
-  const hours = fromBattery > 1e-8 ? usable / fromBattery : null;
+  function estimate(selectedLoad: number) {
+    const solarServed = Math.min(solar, inverter, selectedLoad);
+    const fromBattery = Math.max(0, selectedLoad - solarServed);
+    return {
+      fromBattery,
+      canPower:
+        fromBattery <=
+        Math.min(batteryPower, Math.max(0, inverter - solarServed)) + 1e-8,
+      hours: fromBattery > 1e-8 ? usable / fromBattery : null,
+    };
+  }
+  const { fromBattery, canPower, hours } = estimate(load);
+  const discretionary = loads.filter((item) =>
+    ["Television", "Air conditioner", "Water pump"].includes(item.name),
+  );
+  const runningOptional = discretionary.filter((item) => item.enabled);
+  const optionalLoad = runningOptional.reduce(
+    (sum, item) => sum + (item.watts * item.quantity) / 1000,
+    0,
+  );
+  const usingDiscretionary = optionalLoad > 0;
+  const television = discretionary.find((item) => item.name === "Television")!;
+  const comparisonLoad = usingDiscretionary
+    ? Math.max(0, load - optionalLoad)
+    : load + (television.watts * television.quantity) / 1000;
+  const alternate = estimate(comparisonLoad);
+  const comparison =
+    comparisonLoad < 1e-8
+      ? "no selected load"
+      : !alternate.canPower
+        ? "load exceeds available power"
+        : alternate.hours === null
+          ? "solar covers the load"
+          : formatRuntime(alternate.hours);
   const simplePath = Array.from(
     { length: 25 },
     (_, i) =>
@@ -123,7 +163,7 @@ function OutageInputs({
         ? "Load exceeds available power"
         : hours === null
           ? "Solar covers this load"
-          : hours.toFixed(1) + " h estimated";
+          : "About " + formatRuntime(hours);
   const outcome =
     invalid || !load
       ? ""
@@ -132,8 +172,12 @@ function OutageInputs({
         : hours === null
           ? "At this constant solar power, the battery does not need to discharge."
           : hours >= duration
-            ? "Backup covers the selected duration under these assumptions."
-            : "Backup reaches the minimum charge before this outage ends.";
+            ? "Enough for the selected " +
+              duration +
+              "-hour outage under these assumptions."
+            : "Battery reaches its minimum before the selected " +
+              duration +
+              "-hour outage ends.";
 
   function update(
     index: number,
@@ -215,225 +259,253 @@ function OutageInputs({
 
   return (
     <form onSubmit={simulate}>
-      <div className="outage-layout">
-        <div>
-          <section className="card chart-card">
-            <h2>What needs to stay on?</h2>
-            <p className="profile-note">
-              Editable typical power estimates. Use average running power for
-              this estimate and keep any essential equipment selected.
-            </p>
-            <div className="appliance-controls">
-              {loads.map((item, index) => (
-                <div className="appliance-line" key={item.name}>
-                  <label>
-                    <input
-                      type="checkbox"
-                      checked={item.enabled}
-                      onChange={(e) =>
-                        update(index, "enabled", e.target.checked)
-                      }
-                    />
-                    {item.name}
-                  </label>
-                  <label>
-                    <span className="appliance-unit">Quantity</span>
-                    <input
-                      aria-label={item.name + " quantity"}
-                      type="number"
-                      min={1}
-                      max={30}
-                      step={1}
-                      value={item.quantity}
-                      onChange={(e) =>
-                        update(index, "quantity", +e.target.value)
-                      }
-                    />
-                  </label>
-                  <label>
-                    <span className="appliance-unit">Watts each</span>
-                    <input
-                      aria-label={item.name + " watts each"}
-                      type="number"
-                      min={1}
-                      max={20000}
-                      value={item.watts}
-                      onChange={(e) => update(index, "watts", +e.target.value)}
-                    />
-                  </label>
-                </div>
-              ))}
-            </div>
-          </section>
-          <section className="card chart-card plan-results">
-            <h2>Battery and outage</h2>
-            <p className="profile-note">
-              {name
-                ? "Equipment defaults from " +
-                  name +
-                  ". Starting charge is an estimate until you enter or confirm it."
-                : "Editable reference equipment and charge estimates."}
-            </p>
-            <div className="plan-inputs">
-              <NumberField
-                label="Starting charge (%)"
-                value={start}
-                onChange={(value) => {
-                  setStart(value);
-                  setEdited(true);
-                }}
-                max={100}
-              />
-              <NumberField
-                label="Expected outage (hours)"
-                value={duration}
-                onChange={setDuration}
-                min={0.5}
-                max={24}
-                step={0.5}
-              />
-              <NumberField
-                label="Battery capacity (kWh)"
-                value={battery}
-                onChange={setBattery}
-                min={0.1}
-                max={250}
-              />
-              <NumberField
-                label="Minimum charge (%)"
-                value={floor}
-                onChange={setFloor}
-                max={99}
-              />
-              <NumberField
-                label="Constant solar available (kW)"
-                value={solar}
-                onChange={setSolar}
-                max={100}
-              />
-            </div>
-            <details>
-              <summary>Battery and inverter limits</summary>
-              <div className="plan-inputs">
-                <NumberField
-                  label="Discharge efficiency (%)"
-                  min={1}
-                  max={100}
-                  value={efficiency}
-                  onChange={setEfficiency}
-                />
-                <NumberField
-                  label="Battery discharge limit (kW)"
-                  max={100}
-                  value={batteryPower}
-                  onChange={setBatteryPower}
-                />
-                <NumberField
-                  label="Inverter limit (kW)"
-                  min={0.01}
-                  max={100}
-                  value={inverter}
-                  onChange={setInverter}
-                />
-              </div>
-            </details>
-          </section>
-        </div>
-        <div>
-          <section
-            className="backup-result"
-            aria-label="Instant backup estimate"
+      <div className="backup-simple">
+        <section
+          className="card chart-card backup-setup"
+          aria-labelledby="backup-controls"
+        >
+          <h2 id="backup-controls">Set your charge and choose what stays on</h2>
+          <p>
+            {name
+              ? "Battery defaults from " + name + ". "
+              : "Using an editable example battery. "}
+            Enter the charge your inverter shows now.
+          </p>
+          <div className="backup-charge">
+            <label htmlFor={chargeId}>
+              Current battery charge <strong>{start}%</strong>
+            </label>
+            <input
+              id={chargeId}
+              type="range"
+              min={0}
+              max={100}
+              value={start}
+              aria-valuetext={start + " percent"}
+              onChange={(event) => {
+                setStart(+event.target.value);
+                setEdited(true);
+              }}
+            />
+          </div>
+          <p className="backup-quick-estimate">
+            <strong>{decisive}</strong> <span>estimated backup</span>
+          </p>
+          <div
+            className="backup-switches"
+            role="group"
+            aria-label="Appliances to power"
           >
-            <h2>
-              <EnergyIcon name="battery" className="inline-block mr-2" />
-              Instant backup estimate
-            </h2>
-            <strong className="backup-time" aria-live="polite">
-              {decisive}
-            </strong>
-            <p>{outcome}</p>
-            <BatteryMeter start={start} floor={floor} />
-            <dl className="review">
-              <div>
-                <dt>Selected load</dt>
-                <dd>{power(load)}</dd>
-              </div>
-              <div>
-                <dt>Usable battery energy at AC output</dt>
-                <dd>{energy(usable)}</dd>
-              </div>
-              <div>
-                <dt>Charge after {duration} h</dt>
-                <dd>
-                  {invalid || !canPower
-                    ? "Unavailable"
-                    : percent(simplePath.at(-1)! / battery)}
-                </dd>
-              </div>
-            </dl>
-            {!invalid && canPower && load > 0 && (
-              <Depletion
-                capacity={battery}
-                values={simplePath}
-                floor={floor}
-                label={"At " + duration + " h"}
-              />
-            )}
-            <p className="profile-note">
-              Assumes constant load and solar, with no charging from surplus.
-              Starting surges, ageing and temperature can reduce actual backup.
-              Keep switch-off comparisons to discretionary appliances.
-            </p>
-          </section>
-          {calculator ? (
-            <p className="link-row">
-              <Link href="/outage" className="primary-action">
-                Plan an outage with weather
-              </Link>
-              <Link href="/onboarding" className="text-action">
-                Set up my home
-              </Link>
-            </p>
-          ) : (
-            <section className="card chart-card plan-results">
-              <h2>Use today’s solar forecast</h2>
-              <p className="profile-meta">
-                Simulate the selected load from the next Karachi half-hour with
-                modeled solar. This uses the battery and inverter limits above.
-              </p>
-              <label>
+            {loads.map((item, index) => (
+              <label key={item.name}>
                 <input
                   type="checkbox"
-                  checked={edited}
-                  onChange={(e) => setEdited(e.target.checked)}
-                />{" "}
-                Use this starting charge at the next half-hour
+                  checked={item.enabled}
+                  onChange={(event) =>
+                    update(index, "enabled", event.target.checked)
+                  }
+                />
+                {item.name}
               </label>
-              <div className="link-row">
-                <button className="primary-action" disabled={busy}>
-                  {busy
-                    ? "Modeling the outage…"
-                    : "Run weather-aware outage plan"}
-                </button>
-              </div>
-              {fault && (
-                <p className="notice" role="alert">
-                  {fault}
-                </p>
-              )}
-              {forecast && <ForecastBackup {...forecast} />}
-              <p className="profile-note">
-                For randomized outage scenarios from your last full-day plan,
-                open{" "}
-                <Link className="text-action" href="/risk">
-                  Outage risk
-                </Link>
-                .
-              </p>
-            </section>
+            ))}
+          </div>
+          <p>
+            Appliance power uses typical estimates. Edit them in Equipment and
+            forecast below.
+          </p>
+        </section>
+
+        <section className="backup-result" aria-label="Instant backup estimate">
+          <h2>
+            <EnergyIcon name="battery" className="inline-block mr-2" /> Instant
+            backup estimate
+          </h2>
+          <strong className="backup-time" aria-live="polite">
+            {decisive}
+          </strong>
+          <p>{outcome}</p>
+          <BatteryMeter start={start} floor={floor} />
+          {!invalid && load > 0 && (
+            <p className="backup-compare">
+              {usingDiscretionary
+                ? "Without " +
+                  new Intl.ListFormat("en", {
+                    style: "long",
+                    type: "conjunction",
+                  }).format(
+                    runningOptional.map((item) => item.name.toLowerCase()),
+                  ) +
+                  " · "
+                : "With the television added · "}
+              <strong>{comparison}</strong>
+            </p>
           )}
-        </div>
+          <p className="profile-note">
+            This estimate assumes steady appliance use
+            {solar ? " and steady solar power" : " and zero solar power"}.
+            Equipment condition, temperature and startup surges can change
+            actual runtime.
+          </p>
+        </section>
       </div>
+
+      <details className="card chart-card outage-advanced">
+        <summary>Equipment and forecast</summary>
+        <h2>Battery and outage settings</h2>
+        <div className="plan-inputs">
+          <NumberField
+            label="Battery capacity (kWh)"
+            value={battery}
+            onChange={setBattery}
+            min={0.1}
+            max={250}
+          />
+          <NumberField
+            label="Expected outage (hours)"
+            value={duration}
+            onChange={setDuration}
+            min={0.5}
+            max={24}
+            step={0.5}
+          />
+          <NumberField
+            label="Minimum charge (%)"
+            value={floor}
+            onChange={setFloor}
+            max={99}
+          />
+          <NumberField
+            label="Constant solar available (kW)"
+            value={solar}
+            onChange={setSolar}
+            max={100}
+          />
+          <NumberField
+            label="Discharge efficiency (%)"
+            min={1}
+            max={100}
+            value={efficiency}
+            onChange={setEfficiency}
+          />
+          <NumberField
+            label="Battery discharge limit (kW)"
+            max={100}
+            value={batteryPower}
+            onChange={setBatteryPower}
+          />
+          <NumberField
+            label="Inverter limit (kW)"
+            min={0.01}
+            max={100}
+            value={inverter}
+            onChange={setInverter}
+          />
+        </div>
+        <h3>Appliance power and quantity</h3>
+        <div className="appliance-controls">
+          {loads.map((item, index) => (
+            <div className="appliance-line" key={item.name}>
+              <span>{item.name}</span>
+              <label>
+                <span className="appliance-unit">Quantity</span>
+                <input
+                  aria-label={item.name + " quantity"}
+                  type="number"
+                  min={1}
+                  max={30}
+                  step={1}
+                  value={item.quantity}
+                  onChange={(event) =>
+                    update(
+                      index,
+                      "quantity",
+                      Math.max(1, Math.min(30, +event.target.value)),
+                    )
+                  }
+                />
+              </label>
+              <label>
+                <span className="appliance-unit">Watts each</span>
+                <input
+                  aria-label={item.name + " watts each"}
+                  type="number"
+                  min={1}
+                  max={20000}
+                  value={item.watts}
+                  onChange={(event) =>
+                    update(
+                      index,
+                      "watts",
+                      Math.max(1, Math.min(20000, +event.target.value)),
+                    )
+                  }
+                />
+              </label>
+            </div>
+          ))}
+        </div>
+        {!invalid && canPower && load > 0 && (
+          <section className="plan-results">
+            <h3>Projected battery charge</h3>
+            <p>
+              {power(load)} selected load · {energy(usable)} usable battery
+              energy
+            </p>
+            <Depletion
+              capacity={battery}
+              values={simplePath}
+              floor={floor}
+              label={"At " + duration + " h"}
+            />
+          </section>
+        )}
+        {calculator ? (
+          <p className="link-row">
+            <Link href="/outage" className="primary-action">
+              Plan an outage with weather
+            </Link>
+            <Link href="/onboarding" className="text-action">
+              Set up my home
+            </Link>
+          </p>
+        ) : (
+          <section className="plan-results">
+            <h2>Use today’s solar forecast</h2>
+            <p className="profile-meta">
+              Model an outage from the next Karachi half-hour using the selected
+              load and equipment limits.
+            </p>
+            <label className="outage-toggle">
+              <input
+                type="checkbox"
+                checked={edited}
+                onChange={(event) => setEdited(event.target.checked)}
+              />{" "}
+              Use this starting charge at the next half-hour
+            </label>
+            <div className="link-row">
+              <button className="primary-action" disabled={busy}>
+                {busy
+                  ? "Modeling the outage…"
+                  : "Run weather-aware outage plan"}
+              </button>
+            </div>
+            {fault && (
+              <p className="notice" role="alert">
+                {fault}
+              </p>
+            )}
+            {forecast && <ForecastBackup {...forecast} />}
+            <p className="profile-note">
+              Review randomized scenarios from your full-day plan in{" "}
+              <Link className="text-action" href="/risk">
+                Outage risk
+              </Link>
+              .
+            </p>
+          </section>
+        )}
+      </details>
     </form>
   );
 }

@@ -111,6 +111,10 @@ function Wizard({
     },
   );
   const [quick, setQuick] = useState(!edit);
+  const [quickOutage, setQuickOutage] = useState(false);
+  const [quickStart, setQuickStart] = useState("18:00");
+  const [quickEnd, setQuickEnd] = useState("20:00");
+  const [offerSample, setOfferSample] = useState(false);
   const [step, setStep] = useState(0),
     [error, setError] = useState(""),
     [busy, setBusy] = useState(false);
@@ -126,6 +130,8 @@ function Wizard({
     event.preventDefault();
     if (working.current) return;
     setError("");
+    setOfferSample(false);
+    let planning = false;
     try {
       if (step === 2) {
         const c = house.configuration;
@@ -185,7 +191,9 @@ function Wizard({
         configuration: quick
           ? {
               ...house.configuration,
-              scheduled_outage_slots: parseWindows(outages),
+              scheduled_outage_slots: quickOutage
+                ? parseWindows(quickStart + "-" + quickEnd)
+                : [],
             }
           : house.configuration,
       };
@@ -198,12 +206,16 @@ function Wizard({
           payload,
         );
         savedId.current = saved.id;
-        if (!edit) await cloudRun(saved.id!);
+        if (!edit) {
+          planning = true;
+          await cloudRun(saved.id!);
+        }
         router.push("/dashboard?installation=" + saved.id);
       } else {
         await validation(payload.configuration);
         putLocal(keys.house, payload);
         if (!edit) {
+          planning = true;
           const result = await runAnalysis(
             payload.configuration,
             new AbortController().signal,
@@ -219,11 +231,21 @@ function Wizard({
         router.push("/dashboard");
       }
     } catch (cause) {
-      setError(
-        cause instanceof Error
-          ? cause.message
-          : "Unable to save this household.",
-      );
+      if (
+        cause instanceof TypeError ||
+        (cause instanceof Error && cause.name === "TimeoutError")
+      ) {
+        setError(
+          "GridPulse couldn’t reach the planning service. Check your connection and try again.",
+        );
+      } else {
+        setError(
+          cause instanceof Error
+            ? cause.message
+            : "Unable to save this household.",
+        );
+        setOfferSample(planning && house.configuration.mode === "live");
+      }
     } finally {
       working.current = false;
       setBusy(false);
@@ -259,40 +281,45 @@ function Wizard({
       <div className="setup-compact">
         <form className="card plan-form" onSubmit={advance}>
           <fieldset disabled={busy}>
-            <legend>Start with the basics</legend>
-            <p className="profile-note">
-              Karachi weather and editable demand, equipment limits and prices
-              are used as starting estimates. Add outage windows if you know
-              them.
+            <legend>Solar and battery</legend>
+            <p className="setup-intro">
+              Use a starting estimate or enter what is printed on your
+              equipment.
             </p>
-            <div className="plan-inputs">
-              <label>
-                Home name
-                <input
-                  required
-                  maxLength={80}
-                  value={house.name}
-                  onChange={(e) => setHouse({ ...house, name: e.target.value })}
-                />
-              </label>
-              <label>
-                Typical electricity use
-                <select
-                  value={c.load.preset}
-                  onChange={(e) =>
+            <div
+              className="setup-presets"
+              role="group"
+              aria-label="Equipment presets"
+            >
+              {[
+                { name: "Compact", solar: 3, inverter: 3, battery: 5 },
+                { name: "Typical", solar: 6, inverter: 5, battery: 10 },
+                { name: "Larger", solar: 8, inverter: 6, battery: 15 },
+              ].map((preset) => (
+                <button
+                  key={preset.name}
+                  className="secondary-action"
+                  type="button"
+                  aria-pressed={
+                    c.solar.rated_dc_kw === preset.solar &&
+                    c.battery.capacity_kwh === preset.battery
+                  }
+                  onClick={() =>
                     change({
-                      load: {
-                        ...c.load,
-                        preset: e.target.value as typeof c.load.preset,
+                      solar: {
+                        ...c.solar,
+                        rated_dc_kw: preset.solar,
+                        inverter_ac_kw: preset.inverter,
                       },
+                      battery: { ...c.battery, capacity_kwh: preset.battery },
                     })
                   }
                 >
-                  <option value="small">Light use</option>
-                  <option value="medium">Typical use</option>
-                  <option value="high">Heavy use</option>
-                </select>
-              </label>
+                  {preset.name}
+                </button>
+              ))}
+            </div>
+            <div className="plan-inputs">
               <Numbers
                 title="Solar panel capacity (kW)"
                 value={c.solar.rated_dc_kw}
@@ -312,7 +339,7 @@ function Wizard({
                 }
               />
               <Numbers
-                title="Estimated charge at midnight (%)"
+                title="Starting charge at midnight (%)"
                 value={Math.round(c.midnight_soc * 1000) / 10}
                 min={c.battery.min_soc * 100}
                 max={c.battery.max_soc * 100}
@@ -323,35 +350,107 @@ function Wizard({
                   })
                 }
               />
-              <label>
-                Known outage windows{" "}
+            </div>
+            <p className="setup-charge-note">
+              Use the charge you expect at the start of the day you’re planning.
+              For the charge on your battery now, use Backup.
+            </p>
+            <section className="setup-part">
+              <h2>Appliances to schedule</h2>
+              <div className="plan-options">
+                {defaultHousehold.configuration.load.appliances.map(
+                  (appliance) => (
+                    <label key={appliance.name}>
+                      <input
+                        type="checkbox"
+                        checked={c.load.appliances.some(
+                          (item) => item.name === appliance.name,
+                        )}
+                        onChange={() => toggleAppliance(appliance)}
+                      />{" "}
+                      {appliance.name}
+                    </label>
+                  ),
+                )}
+              </div>
+              <p className="setup-charge-note">
+                Everyday use from lights, fans and the fridge starts with a
+                household estimate you can edit.
+              </p>
+            </section>
+            <section className="setup-part">
+              <h2>Expected power cut</h2>
+              <label className="outage-toggle">
                 <input
-                  value={outages}
-                  placeholder="Optional, e.g. 18:00-20:00"
-                  onChange={(e) => setOutages(e.target.value)}
-                />
+                  type="checkbox"
+                  checked={quickOutage}
+                  onChange={(event) => setQuickOutage(event.target.checked)}
+                />{" "}
+                I know when the grid is expected to go off
               </label>
-            </div>
-            <div className="plan-options">
-              {defaultHousehold.configuration.load.appliances.map(
-                (appliance) => (
-                  <label key={appliance.name}>
+              {quickOutage && (
+                <div className="plan-inputs">
+                  <label>
+                    From
                     <input
-                      type="checkbox"
-                      checked={c.load.appliances.some(
-                        (item) => item.name === appliance.name,
-                      )}
-                      onChange={() => toggleAppliance(appliance)}
-                    />{" "}
-                    Schedule {appliance.name.toLowerCase()}
+                      type="time"
+                      step={1800}
+                      required
+                      value={quickStart}
+                      onChange={(event) => setQuickStart(event.target.value)}
+                    />
                   </label>
-                ),
+                  <label>
+                    Until
+                    <input
+                      type="time"
+                      step={1800}
+                      required
+                      value={quickEnd}
+                      onChange={(event) => setQuickEnd(event.target.value)}
+                    />
+                  </label>
+                </div>
               )}
-            </div>
+            </section>
+            <details>
+              <summary>Home name and demand estimate</summary>
+              <div className="plan-inputs">
+                <label>
+                  Home name
+                  <input
+                    required
+                    maxLength={80}
+                    value={house.name}
+                    onChange={(event) =>
+                      setHouse({ ...house, name: event.target.value })
+                    }
+                  />
+                </label>
+                <label>
+                  Typical electricity use
+                  <select
+                    value={c.load.preset}
+                    onChange={(event) =>
+                      change({
+                        load: {
+                          ...c.load,
+                          preset: event.target.value as typeof c.load.preset,
+                        },
+                      })
+                    }
+                  >
+                    <option value="small">Light use</option>
+                    <option value="medium">Typical use</option>
+                    <option value="high">Heavy use</option>
+                  </select>
+                </label>
+              </div>
+            </details>
             <p className="profile-note">
-              kW measures instantaneous power. kWh measures battery storage. You
-              can enter a current charge separately when adjusting the rest of
-              today.
+              Equipment limits and electricity prices start as editable
+              assumptions. Enter exact values in detailed setup whenever you
+              have them.
             </p>
             <div className="link-row">
               <button className="primary-action">
@@ -361,12 +460,13 @@ function Wizard({
                 type="button"
                 className="secondary-action"
                 onClick={() => {
+                  if (quickOutage) setOutages(quickStart + "-" + quickEnd);
                   setQuick(false);
                   setStep(0);
                   setError("");
                 }}
               >
-                Use detailed setup
+                Advanced setup
               </button>
             </div>
           </fieldset>
@@ -374,7 +474,7 @@ function Wizard({
         {error && (
           <div className="notice card" role="alert">
             <p>{error}</p>
-            {c.mode === "live" && (
+            {offerSample && (
               <button
                 className="secondary-action"
                 onClick={() => {
@@ -382,14 +482,14 @@ function Wizard({
                   setError("");
                 }}
               >
-                Switch to synthetic solar
+                Use a sample solar day
               </button>
             )}
           </div>
         )}
         {c.mode === "synthetic" && (
           <p className="profile-note">
-            The plan will use synthetic solar.{" "}
+            This plan uses a sample solar day.{" "}
             <button
               type="button"
               className="text-action"
@@ -493,7 +593,7 @@ function Wizard({
       {error && (
         <div className="card notice" role="alert">
           <p>{error}</p>
-          {step === 5 && c.mode === "live" && (
+          {offerSample && (
             <button
               className="secondary-action"
               onClick={() => {

@@ -7,10 +7,12 @@ export function DailyActions({
   analysis,
   capacity,
   reference = false,
+  simple = false,
 }: {
   analysis: Analysis;
   capacity: number | null;
   reference?: boolean;
+  simple?: boolean;
 }) {
   const { forecast, plan, optimized, recommendation } = analysis;
   const now = usePlanningClock();
@@ -39,7 +41,7 @@ export function DailyActions({
   const onGrid = current < 0 || plan.intervals[current].grid_available;
   return (
     <section className="action-panel">
-      <h2>{reference ? "The reference plan" : "What to do on this plan"}</h2>
+      <h2>{reference ? "The reference plan" : "Your next steps"}</h2>
       <ol className="action-list">
         {!reference && !onGrid && (
           <li>
@@ -56,12 +58,14 @@ export function DailyActions({
             <strong>Check charge before the outage</strong>
             <span>{timeOf(plan.intervals[upcoming].start)}</span>
             <p>
-              The plan puts the battery at{" "}
+              The plan estimates{" "}
               {capacity
-                ? percent(plan.battery_energy_kwh[upcoming] / capacity) + " · "
-                : ""}
-              {energy(plan.battery_energy_kwh[upcoming])} when that outage
-              starts.
+                ? percent(plan.battery_energy_kwh[upcoming] / capacity) +
+                  (simple
+                    ? ""
+                    : " · " + energy(plan.battery_energy_kwh[upcoming]))
+                : energy(plan.battery_energy_kwh[upcoming])}{" "}
+              charge when that outage starts.
             </p>
           </li>
         )}
@@ -76,7 +80,7 @@ export function DailyActions({
               <p>
                 {slot && slot.solar_to_load_kw > 0.02
                   ? "The plan uses solar to serve some household demand in this window."
-                  : "The optimizer chose this window from your allowed times."}
+                  : "This window fits the times you set for the appliance."}
               </p>
             </li>
           );
@@ -84,16 +88,19 @@ export function DailyActions({
         {optimized.expected_essential_unserved_kwh > 0.0001 && (
           <li>
             <strong>Review your outage backup</strong>
-            <span>
-              {energy(optimized.expected_essential_unserved_kwh)} expected unmet
-            </span>
+            {!simple && (
+              <span>
+                {energy(optimized.expected_essential_unserved_kwh)} expected
+                unmet
+              </span>
+            )}
             <p>
               Some modeled outages leave essential demand unserved.{" "}
-              {reference ? (
+              {simple ? null : reference ? (
                 "Try your own load in the outage calculator."
               ) : (
                 <Link href="/outage" className="text-action">
-                  Open Outage Planner
+                  Check my backup
                 </Link>
               )}
             </p>
@@ -116,23 +123,25 @@ export function DailyActions({
             </li>
           )}
       </ol>
-      <dl className="review">
-        <div>
-          <dt>Strongest solar interval</dt>
-          <dd>{solarAtPeak}</dd>
-        </div>
-        <div>
-          <dt>Recommended reserve</dt>
-          <dd>
-            {percent(recommendation.reserve_soc)}
-            {!recommendation.target_met && (
-              <small className="block text-xs font-semibold">
-                Modeled coverage target unmet
-              </small>
-            )}
-          </dd>
-        </div>
-      </dl>
+      {!simple && (
+        <dl className="review">
+          <div>
+            <dt>Strongest solar interval</dt>
+            <dd>{solarAtPeak}</dd>
+          </div>
+          <div>
+            <dt>Recommended reserve</dt>
+            <dd>
+              {percent(recommendation.reserve_soc)}
+              {!recommendation.target_met && (
+                <small className="block text-xs font-semibold">
+                  Modeled coverage target unmet
+                </small>
+              )}
+            </dd>
+          </div>
+        </dl>
+      )}
       <details>
         <summary>Why these recommendations?</summary>
         <ul className="list-disc pl-5 text-sm">

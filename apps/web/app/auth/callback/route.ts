@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { supabaseServer } from "../../../lib/supabase-server";
+import { afterSignIn, supabaseServer } from "../../../lib/supabase-server";
 
 export async function GET(request: NextRequest) {
   const client = await supabaseServer();
@@ -19,7 +19,10 @@ export async function GET(request: NextRequest) {
         });
     if (!error)
       return NextResponse.redirect(
-        new URL(recovery ? "/auth/reset" : "/dashboard", request.url),
+        new URL(
+          recovery ? "/auth/reset" : await afterSignIn(client),
+          request.url,
+        ),
       );
   }
   return NextResponse.redirect(

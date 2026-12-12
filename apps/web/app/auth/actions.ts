@@ -2,7 +2,7 @@
 
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
-import { supabaseServer } from "../../lib/supabase-server";
+import { afterSignIn, supabaseServer } from "../../lib/supabase-server";
 
 export type AuthAction = "login" | "register" | "recover" | "reset" | "google";
 
@@ -24,7 +24,7 @@ export async function authenticate(
     const { error } = await client.auth.signInWithPassword({ email, password });
     if (error)
       return "Sign-in failed. Check your credentials and email confirmation.";
-    redirect("/dashboard");
+    redirect(await afterSignIn(client));
   }
   if (action === "reset") {
     const {
@@ -33,7 +33,7 @@ export async function authenticate(
     if (!user) return "Open a valid recovery link to set a new password.";
     const { error } = await client.auth.updateUser({ password });
     if (error) return error.message;
-    redirect("/dashboard");
+    redirect(await afterSignIn(client));
   }
   if (!origin || !/^https?:\/\/[^/?#]+$/.test(origin))
     return "The site origin is unavailable.";
@@ -46,8 +46,8 @@ export async function authenticate(
     });
     if (error)
       return "Registration could not be completed. Check the address or try again.";
-    if (data.session) redirect("/onboarding");
-    return "If the address can register, Supabase will send a confirmation link.";
+    if (data.session) redirect(await afterSignIn(client));
+    redirect("/verify-email?flow=signup");
   }
   if (action === "recover") {
     callback.searchParams.set("flow", "recovery");
@@ -56,7 +56,7 @@ export async function authenticate(
     });
     if (error)
       return "The recovery request could not be processed. Try again later.";
-    return "If an account exists for this address, Supabase will send a recovery link.";
+    redirect("/verify-email?flow=recovery");
   }
   if (
     action === "google" &&

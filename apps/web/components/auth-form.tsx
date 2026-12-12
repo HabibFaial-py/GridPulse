@@ -1,7 +1,7 @@
-"use client";
+﻿"use client";
 
 import Link from "next/link";
-import { useActionState } from "react";
+import { useActionState, useState } from "react";
 import { authenticate, type AuthAction } from "../app/auth/actions";
 
 const captions = {
@@ -9,7 +9,6 @@ const captions = {
   register: "Create account",
   recover: "Send recovery link",
   reset: "Save new password",
-  google: "Continue with Google",
 };
 
 export function AuthForm({
@@ -23,17 +22,20 @@ export function AuthForm({
     authenticate.bind(null, action),
     "",
   );
-  const [oauthMessage, oauth] = useActionState(
+  const [oauthMessage, oauth, oauthBusy] = useActionState(
     authenticate.bind(null, "google"),
     "",
   );
+  const [visible, setVisible] = useState(false);
+  const newPassword = action === "register" || action === "reset";
   return (
-    <div className="card plan-form narrow">
-      <form action={dispatch} className="fields">
+    <div className="auth-form">
+      <form action={dispatch}>
         {action !== "reset" && (
-          <label>
-            Email
+          <label htmlFor="auth-email">
+            Email address
             <input
+              id="auth-email"
               name="email"
               type="email"
               autoComplete="email"
@@ -43,36 +45,73 @@ export function AuthForm({
           </label>
         )}
         {action !== "recover" && (
-          <label>
-            {action === "reset" ? "New password" : "Password"}
-            <input
-              name="password"
-              type="password"
-              autoComplete={
-                action === "login" ? "current-password" : "new-password"
-              }
-              required
-              minLength={action === "login" ? 1 : 8}
-              maxLength={256}
-            />
-          </label>
+          <div className="auth-password">
+            <div className="auth-label-row">
+              <label htmlFor="auth-password">
+                {action === "reset" ? "New password" : "Password"}
+              </label>
+              {action === "login" && (
+                <Link href="/recover" className="text-action">
+                  Forgot password?
+                </Link>
+              )}
+            </div>
+            <div className="auth-password-field">
+              <input
+                id="auth-password"
+                name="password"
+                type={visible ? "text" : "password"}
+                autoComplete={
+                  action === "login" ? "current-password" : "new-password"
+                }
+                required
+                minLength={newPassword ? 8 : 1}
+                maxLength={256}
+                aria-describedby={newPassword ? "password-hint" : undefined}
+              />
+              <button
+                type="button"
+                onClick={() => setVisible(!visible)}
+                aria-controls="auth-password"
+                aria-label={visible ? "Hide password" : "Show password"}
+              >
+                {visible ? "Hide" : "Show"}
+              </button>
+            </div>
+            {newPassword && (
+              <p className="profile-note" id="password-hint">
+                Use at least 8 characters.
+              </p>
+            )}
+          </div>
         )}
-        <button className="primary-action" disabled={busy}>
-          {busy ? "Submitting…" : captions[action]}
+        {message && (
+          <p className="auth-feedback" role="alert">
+            {message}
+          </p>
+        )}
+        <button
+          className="primary-action auth-submit"
+          disabled={busy || oauthBusy}
+        >
+          {busy ? "Please wait…" : captions[action]}
         </button>
-        {message && <p role="status">{message}</p>}
       </form>
       {google && action === "login" && (
         <form action={oauth}>
-          <button className="secondary-action">Continue with Google</button>
-          {oauthMessage && <p role="status">{oauthMessage}</p>}
+          <button
+            className="secondary-action auth-submit"
+            disabled={oauthBusy || busy}
+          >
+            {oauthBusy ? "Opening Google…" : "Continue with Google"}
+          </button>
+          {oauthMessage && (
+            <p className="auth-feedback" role="alert">
+              {oauthMessage}
+            </p>
+          )}
         </form>
       )}
-      <p className="link-row">
-        <Link href="/register">Register</Link>
-        <Link href="/recover">Recover password</Link>
-        <Link href="/onboarding">Continue as guest</Link>
-      </p>
     </div>
   );
 }

@@ -35,3 +35,14 @@ export async function accountMode() {
   } = await client.auth.getUser();
   return user ? "account" : "guest";
 }
+
+export async function afterSignIn(
+  client: NonNullable<Awaited<ReturnType<typeof supabaseServer>>>,
+) {
+  // The signed-in user's database policies limit this query to their households.
+  const { data, error } = await client
+    .from("household_installations")
+    .select("id")
+    .limit(1);
+  return !error && data?.length === 0 ? "/onboarding" : "/dashboard";
+}

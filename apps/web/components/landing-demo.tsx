@@ -1,46 +1,52 @@
 ﻿"use client";
 
 import Link from "next/link";
-import { planDate } from "../lib/energy-view";
-import { useTwin } from "../lib/use-twin";
-import { EnergyFlow } from "./energy-flow";
+import { useState } from "react";
+import { formatRuntime } from "../lib/energy-view";
 
 export function LandingDemo() {
-  const { data, busy, error } = useTwin();
-  if (!data)
-    return (
-      <div className="landing-demo-state">
-        <h2>Explore a Karachi home’s energy flow</h2>
-        <p role={error ? "alert" : "status"}>
-          {busy ? "Calculating the public reference plan…" : error}
-        </p>
-        <Link className="secondary-action" href="/twin">
-          Open the reference home
-        </Link>
-      </div>
-    );
-  const { analysis } = data;
-  const demand = analysis.forecast.essential_kw.map(
-    (kw, i) => kw + analysis.forecast.fixed_kw[i],
-  );
+  const [television, setTelevision] = useState(false);
+  const usableKwh = 6 * (0.7 - 0.2) * 0.95;
+  const loadWatts = television ? 450 : 300;
+  const runtime = usableKwh / (loadWatts / 1000);
   return (
-    <div>
-      <EnergyFlow
-        key={data.generated_at}
-        title="A Karachi home’s energy flow"
-        plan={analysis.plan}
-        capacity={data.system?.battery_kwh ?? null}
-        demand={demand}
-      />
-      <p className="reference-demo-meta">
-        {planDate(analysis.forecast.valid_from)} · Simulated household ·{" "}
-        {analysis.forecast.status === "synthetic"
-          ? "Synthetic solar"
-          : data.cache_status === "stale" ||
-              analysis.forecast.status === "stale"
-            ? "Previously calculated weather-based plan"
-            : "Weather-based solar"}
+    <div className="market-example">
+      <div className="market-example-top">
+        <p>Example backup estimate</p>
+        <strong aria-live="polite">About {formatRuntime(runtime)}</strong>
+      </div>
+      <div
+        className="market-example-controls"
+        role="group"
+        aria-label="Example appliances"
+      >
+        <button
+          type="button"
+          aria-pressed={!television}
+          onClick={() => setTelevision(false)}
+        >
+          Essentials
+        </button>
+        <button
+          type="button"
+          aria-pressed={television}
+          onClick={() => setTelevision(true)}
+        >
+          Essentials + TV
+        </button>
+      </div>
+      <p>
+        {television
+          ? "Adding a 150 W TV reduces the estimate."
+          : "The fridge, fans, lights and router draw about 300 W in this example."}
       </p>
+      <p className="market-example-note">
+        Illustration using a 6 kWh battery at 70%, a 20% minimum, 95% discharge
+        efficiency and zero solar.
+      </p>
+      <Link href="/outage" className="text-action">
+        Try my own appliances
+      </Link>
     </div>
   );
 }

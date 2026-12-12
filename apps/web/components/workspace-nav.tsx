@@ -4,54 +4,44 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { EnergyIcon, type EnergyIconName } from "./energy-icon";
 
-const primary: [string, string, EnergyIconName][] = [
-  ["/dashboard", "Today", "home"],
-  ["/schedule", "Energy Plan", "plan"],
-  ["/outage", "Outage Planner", "battery"],
-  ["/what-if", "What-If Lab", "sliders"],
+type Destination = [string, string, EnergyIconName];
+const primary: Destination[] = [
+  ["/dashboard", "Home", "home"],
+  ["/outage", "Backup", "battery"],
+  ["/schedule", "My Plan", "plan"],
   ["/household", "My Home", "grid"],
-  ["/history", "History", "history"],
 ];
-const other: [string, string, EnergyIconName][] = [
-  ["/twin", "Public Demo", "sun"],
-  ["/copilot", "Notifications", "bell"],
+const advanced: Destination[] = [
+  ["/what-if", "What-If Lab", "sliders"],
+  ["/risk", "Outage risk analysis", "battery"],
+  ["/history", "Plan history", "history"],
+  ["/copilot", "Email previews", "bell"],
   ["/settings", "Settings", "settings"],
+  ["/account", "Account", "home"],
+  ["/twin", "Reference home", "sun"],
 ];
 
 export function WorkspaceNav() {
   const path = usePathname();
-  function link([href, name, icon]: [string, string, EnergyIconName]) {
+  function link([href, name, icon]: Destination) {
+    const active =
+      path === href || (href === "/household" && path === "/onboarding");
     return (
-      <Link
-        href={href}
-        key={href}
-        aria-label={name}
-        aria-current={
-          path === href || (path === "/risk" && href === "/outage")
-            ? "page"
-            : undefined
-        }
-      >
+      <Link href={href} key={href} aria-current={active ? "page" : undefined}>
         <EnergyIcon name={icon} />
-        {href === "/outage" ? (
-          <>
-            <span className="outage-long">{name}</span>
-            <span className="outage-short">Outages</span>
-          </>
-        ) : (
-          <span>{name}</span>
-        )}
+        <span>{name}</span>
       </Link>
     );
   }
   return (
-    <nav className="workspace-nav" aria-label="Energy planning">
-      <div className="nav-primary">{primary.map(link)}</div>
-      <details className="mobile-more">
+    <>
+      <nav className="app-primary" aria-label="Main app navigation">
+        {primary.map(link)}
+      </nav>
+      <details className="app-more" key={path}>
         <summary>More</summary>
-        <div>{[...primary.slice(3), ...other].map(link)}</div>
+        <nav aria-label="More app pages">{advanced.map(link)}</nav>
       </details>
-      <div className="nav-secondary">{other.map(link)}</div>
-    </nav>
+    </>
   );
 }

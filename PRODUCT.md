@@ -4,7 +4,7 @@
 
 ## Platform
 
-Responsive web planning application and public reference experiences.
+web
 
 ## Users
 
@@ -38,11 +38,14 @@ reason. Keep the schedule and scientific evidence available for inspection.
 
 ## Interaction priorities
 
-Today shows the next action and the modeled energy flow. Energy Plan exposes
-intervals and equipment schedules. Outage Planner begins with an arithmetic
-estimate users can adjust immediately, then offers a forecast-based plan.
-What-If Lab compares scenarios on demand. My Home progressively exposes
-configuration. History preserves the context of saved estimates.
+The public site explains the product and offers a backup example before anyone
+starts a plan. New users can set up a home as guests. Signed-in users open
+their saved home or start setup when they have none.
+
+Home leads with what to do next and what backup may cover. Backup gives an
+immediate estimate and an optional forecast-based plan. My Plan exposes the
+schedule and modeled flows. My Home holds the household’s equipment and
+assumptions. Scenarios, risk and history remain available in More.
 
 ## Accessibility and language
 

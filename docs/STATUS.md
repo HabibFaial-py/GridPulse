@@ -1,5 +1,26 @@
 # Project status
 
+## Consumer product and marketing
+
+The public site renders without waiting for a forecast. It includes an
+interactive backup example, a household walkthrough and FAQs. A separate
+account layout covers sign-in, registration, verification and recovery.
+Household lookup after sign-in sends new users to setup and returning users
+to Home while the existing ownership policies govern access.
+
+The app uses a separate shell with Home, Backup, My Plan and My Home.
+Quick setup collects equipment, appliances and expected outages. Home leads
+with actionable windows and backup outlook. Backup responds immediately to
+charge and appliance changes and offers optional weather-aware analysis.
+Scenarios, risk, history and account settings are available under More.
+
+Local Chrome checks verified guest planning from an actual weather forecast,
+weather-aware backup, a same-day replan and a 10 to 15 kWh battery comparison.
+The landing page rendered with the API blocked. The production build, ESLint,
+TypeScript, 12 frontend tests and 85 backend tests passed. Auth screens and
+callback routing were exercised locally. Account emails and the hosted
+sign-in journey were outside this verification.
+
 ## Brevo email notifications
 
 GridPulse generates HTML and plain-text daily plan emails from computed analyses.

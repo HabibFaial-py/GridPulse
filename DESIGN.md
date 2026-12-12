@@ -3,7 +3,7 @@ name: GridPulse AI
 description: A household energy planning application for Karachi.
 colors:
   carbon: "#17211E"
-  canvas: "#F6F7F3"
+  canvas: "#F4F7F2"
   energy: "#C4ED65"
   solar: "#E4AE58"
   grid: "#628CA7"
@@ -13,20 +13,22 @@ colors:
 
 # Design system
 
-Carbon text on a warm neutral canvas carries the reading load. One dark
-surface is reserved for inspecting energy flow or battery backup where
-the bright energy and series colors can carry meaning. The pulse wordmark
-is a signal line with marked endpoints. Manrope is locally hosted under
-the SIL Open Font License. Use tabular numerals and compact labels for
-quantities, times and ranges.
+Carbon text and a pale green-gray canvas carry the reading load. The energy accent
+marks the primary action and dark surfaces frame the interactive backup result
+and the branded account layout. The pulse wordmark depicts a signal line with
+marked endpoints. Manrope is locally hosted under the SIL Open Font License.
+Use tabular numerals for times, costs and battery levels.
 
 ## Layout
 
-Desktop planning uses a compact left navigation rail and an uninterrupted
-main column. Mobile navigation keeps Today, Energy Plan and Outages visible
-and exposes other destinations via More. Today leads with recommendations and the interval
-diagram. Plain ruled rows display a checklist or comparison. Use full-border
-surfaces for forms, important states and interacting with charts.
+The marketing layout uses original rooftop imagery generated for GridPulse,
+an editable backup example, ruled walkthroughs and a separate footer. Account
+pages share a focused form layout with brand context on wider screens.
+
+The app uses its own rail on desktop and bottom navigation on phones. Home,
+Backup, My Plan and My Home stay visible, with scenarios and account destinations
+in More. Plain ruled rows surface the next action, and plan evidence opens on
+demand. Keep text and controls visible in loading, outage and empty states.
 
 ## Energy graphics
 

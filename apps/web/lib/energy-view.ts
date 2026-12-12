@@ -24,6 +24,14 @@ export function endOf(value: string) {
   return end === "00:00" ? "24:00" : end;
 }
 
+export function formatRuntime(hours: number) {
+  const minutes = Math.round(hours * 60);
+  const wholeHours = Math.floor(minutes / 60);
+  const remaining = minutes % 60;
+  if (!wholeHours) return remaining + " min";
+  return wholeHours + " hr" + (remaining ? " " + remaining + " min" : "");
+}
+
 export function planDate(value: string) {
   return new Intl.DateTimeFormat("en-GB", {
     timeZone: "Asia/Karachi",

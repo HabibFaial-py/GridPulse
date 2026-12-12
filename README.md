@@ -1,20 +1,21 @@
 # GridPulse AI
 
-GridPulse is an advisory household energy workspace. Start at `/onboarding` to configure
-solar, battery, appliances, tariff and outages. Guests can run live or synthetic analyses
-without an account. Household settings, preferences and the latest eight saved runs stay
-on the current browser. Account mode adds cloud installations, saved analysis and preferences
-once Supabase is configured.
+GridPulse helps households decide when to run appliances and how much battery to
+keep for a power outage. Start at `/onboarding` with your equipment and a few
+household estimates. Guests can run weather-based or synthetic analyses with
+household settings, preferences and up to eight complete runs saved on the
+device. Account mode adds cloud installations and analysis history once Supabase
+is configured.
 
 | Product surface | Routes |
 | --- | --- |
 | Public | `/`, `/twin`, `/calculator`, `/reference` |
-| Planning workspace | `/onboarding`, `/dashboard`, `/schedule`, `/what-if`, `/risk` |
+| Planning | `/onboarding`, `/dashboard` (Today), `/schedule` (Energy Plan), `/outage` (Outage Planner), `/what-if` (What-If Lab), `/risk` |
 | Daily Copilot | `/copilot` · today and tomorrow plans with notification previews |
 | Saved data and settings | `/history`, `/household`, `/settings` |
 | Accounts | `/login`, `/register`, `/recover`, `/account` |
 
-The public Karachi Digital Twin uses the same forecast, solver and outage simulator.
+The public Karachi reference household uses the same forecast, solver and outage simulator.
 It shows the reference installation and source status for live, cached, stale or
 synthetic data. Saved forecasts and simulated reliability describe modeled outcomes.
 
@@ -30,15 +31,18 @@ The repository contains two independently runnable applications. Next.js fetches
 
 ## Start locally on Windows
 
-On `/dashboard`, select a planning day and choose **Run analysis**. The default uses
-Karachi weather from Open-Meteo, a medium estimated household load and 500 outage scenarios.
-The `/what-if` route runs on a copy of your configuration and compares results with a
-saved run. The original deterministic planner and standalone forecast refresh live at `/reference`.
+On Today, select a planning day and choose **Run a new analysis**. Use **Adjust
+the rest of today** to enter a charge for the next half-hour, report an outage
+and confirm completed or running appliances. Outage Planner provides immediate
+backup arithmetic and a separate weather-based dispatch. What-If Lab tests a
+copy of your settings against an unchanged run or a saved analysis. The
+standalone scientific workbench remains at `/reference`.
 
 | API | Request |
 | --- | --- |
 | `POST /api/v1/forecast` | Send `{}` for tomorrow's live forecast, aligned weather, estimated loads and provenance. |
 | `POST /api/v1/analysis` | Send the same inputs for dispatch, paired risk metrics, scenario outcomes and reserve alternatives. |
+| `POST /api/v1/replan` | Send a configuration snapshot and reported charge. Optionally specify availability overrides and appliance outcomes for the rest of today. |
 
 For an offline example, submit `{"mode":"synthetic","risk":{"seed":42,"count":500}}`.
 All dates use Asia/Karachi. Live weather requires outbound HTTPS. Local non-commercial

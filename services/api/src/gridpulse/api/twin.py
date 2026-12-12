@@ -12,6 +12,7 @@ from gridpulse.integrations.open_meteo import WeatherUnavailable
 from gridpulse.jobs.copilot import compact_analysis
 from gridpulse.optimization.dispatch import InfeasibleDispatch, SolverUnavailable
 from gridpulse.repositories.supabase import CloudError
+from gridpulse.simulation.reference import create_reference_household
 
 router = APIRouter(prefix="/api/v1", tags=["Public Digital Twin"])
 
@@ -25,7 +26,7 @@ class TwinCache:
         self.history = []
 
     async def latest_analysis(self, request, refresh=False, *, scheduled=False):
-        current_day = (datetime.now(KARACHI).date() + timedelta(days=1)).isoformat()
+        current_day = datetime.now(KARACHI).date().isoformat()
         async with self.lock:
             now = datetime.now(UTC)
             repo = request.app.state.cloud
@@ -113,7 +114,7 @@ class TwinCache:
                     if scheduled:
                         raise
             inputs = AnalysisInput.model_validate(configuration).model_copy(
-                update={"mode": "live", "day_offset": 1, "solar_multiplier": 1, "refresh": refresh}
+                update={"mode": "live", "day_offset": 0, "solar_multiplier": 1, "refresh": refresh}
             )
             try:
                 try:
@@ -143,6 +144,13 @@ class TwinCache:
                 raise CloudError(503, "The public analysis is temporarily unavailable.") from exc
             result = compact_analysis(result)
             forecast = result["forecast"]
+            reference = create_reference_household()
+            solar = inputs.solar or reference.solar
+            result["reference_system"] = {
+                "solar_kw": solar.rated_dc_kw,
+                "inverter_kw": solar.inverter_ac_kw,
+                "battery_kwh": (inputs.battery or reference.battery).capacity_kwh,
+            }
             if scheduled and forecast["status"] == "stale":
                 raise WeatherUnavailable("A fresh public forecast is currently unavailable.")
             generated = datetime.now(UTC).isoformat()
@@ -174,4 +182,5 @@ class TwinCache:
 
 @router.get("/twin")
 async def twin(request: Request, refresh: bool = False):
-    return await request.app.state.twin.latest_analysis(request, refresh)
+    result = await request.app.state.twin.latest_analysis(request, refresh)
+    return result | {"system": result.get("analysis", {}).get("reference_system")}

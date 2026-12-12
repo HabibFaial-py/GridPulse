@@ -20,6 +20,7 @@ import {
 import { useWorkspace } from "../lib/use-workspace";
 import {
   HouseholdFields,
+  Numbers,
   formatWindows,
   parseWindows,
 } from "./household-fields";
@@ -50,7 +51,7 @@ export function Setup({ mode, edit = false }: { mode: Mode; edit?: boolean }) {
     : undefined;
   return (
     <section className="dashboard product">
-      <h1>{edit ? "Household configuration" : "Set up your household"}</h1>
+      <h1>{edit ? "My Home" : "Create my energy plan"}</h1>
       <p className="profile-meta">
         {mode === "account"
           ? "Account storage"
@@ -100,6 +101,7 @@ function Wizard({
       configuration: {
         ...defaultHousehold.configuration,
         day_offset: preferences.day_offset,
+        scheduled_outage_slots: [],
         risk: {
           ...defaultHousehold.configuration.risk,
           count: preferences.scenario_count,
@@ -108,6 +110,7 @@ function Wizard({
       },
     },
   );
+  const [quick, setQuick] = useState(!edit);
   const [step, setStep] = useState(0),
     [error, setError] = useState(""),
     [busy, setBusy] = useState(false);
@@ -170,7 +173,7 @@ function Wizard({
           },
         });
       }
-      if (step < 5) {
+      if (!quick && step < 5) {
         setStep(step + 1);
         return;
       }
@@ -179,7 +182,12 @@ function Wizard({
       const payload = {
         name: house.name.trim(),
         household_size: house.household_size,
-        configuration: house.configuration,
+        configuration: quick
+          ? {
+              ...house.configuration,
+              scheduled_outage_slots: parseWindows(outages),
+            }
+          : house.configuration,
       };
       if (!payload.name) throw new Error("Give this installation a name.");
       if (mode === "account") {
@@ -222,6 +230,177 @@ function Wizard({
     }
   }
   const c = house.configuration;
+  const fields = {
+    household: house,
+    set: setHouse,
+    peak,
+    setPeak,
+    outages,
+    setOutages,
+  };
+  function change(values: Partial<Household["configuration"]>) {
+    setHouse({ ...house, configuration: { ...c, ...values } });
+  }
+  function toggleAppliance(appliance: (typeof c.load.appliances)[number]) {
+    const included = c.load.appliances.some(
+      (item) => item.name === appliance.name,
+    );
+    change({
+      load: {
+        ...c.load,
+        appliances: included
+          ? c.load.appliances.filter((item) => item.name !== appliance.name)
+          : [...c.load.appliances, appliance],
+      },
+    });
+  }
+  if (quick)
+    return (
+      <div className="setup-compact">
+        <form className="card plan-form" onSubmit={advance}>
+          <fieldset disabled={busy}>
+            <legend>Start with the basics</legend>
+            <p className="profile-note">
+              Karachi weather and editable demand, equipment limits and prices
+              are used as starting estimates. Add outage windows if you know
+              them.
+            </p>
+            <div className="plan-inputs">
+              <label>
+                Home name
+                <input
+                  required
+                  maxLength={80}
+                  value={house.name}
+                  onChange={(e) => setHouse({ ...house, name: e.target.value })}
+                />
+              </label>
+              <label>
+                Typical electricity use
+                <select
+                  value={c.load.preset}
+                  onChange={(e) =>
+                    change({
+                      load: {
+                        ...c.load,
+                        preset: e.target.value as typeof c.load.preset,
+                      },
+                    })
+                  }
+                >
+                  <option value="small">Light use</option>
+                  <option value="medium">Typical use</option>
+                  <option value="high">Heavy use</option>
+                </select>
+              </label>
+              <Numbers
+                title="Solar panel capacity (kW)"
+                value={c.solar.rated_dc_kw}
+                min={0.01}
+                max={100}
+                set={(rated_dc_kw) =>
+                  change({ solar: { ...c.solar, rated_dc_kw } })
+                }
+              />
+              <Numbers
+                title="Battery capacity (kWh)"
+                value={c.battery.capacity_kwh}
+                min={0.1}
+                max={250}
+                set={(capacity_kwh) =>
+                  change({ battery: { ...c.battery, capacity_kwh } })
+                }
+              />
+              <Numbers
+                title="Estimated charge at midnight (%)"
+                value={Math.round(c.midnight_soc * 1000) / 10}
+                min={c.battery.min_soc * 100}
+                max={c.battery.max_soc * 100}
+                set={(value) =>
+                  change({
+                    midnight_soc: value / 100,
+                    battery: { ...c.battery, initial_soc: value / 100 },
+                  })
+                }
+              />
+              <label>
+                Known outage windows{" "}
+                <input
+                  value={outages}
+                  placeholder="Optional, e.g. 18:00-20:00"
+                  onChange={(e) => setOutages(e.target.value)}
+                />
+              </label>
+            </div>
+            <div className="plan-options">
+              {defaultHousehold.configuration.load.appliances.map(
+                (appliance) => (
+                  <label key={appliance.name}>
+                    <input
+                      type="checkbox"
+                      checked={c.load.appliances.some(
+                        (item) => item.name === appliance.name,
+                      )}
+                      onChange={() => toggleAppliance(appliance)}
+                    />{" "}
+                    Schedule {appliance.name.toLowerCase()}
+                  </label>
+                ),
+              )}
+            </div>
+            <p className="profile-note">
+              kW measures instantaneous power. kWh measures battery storage. You
+              can enter a current charge separately when adjusting the rest of
+              today.
+            </p>
+            <div className="link-row">
+              <button className="primary-action">
+                {busy ? "Creating your energy plan…" : "Create energy plan"}
+              </button>
+              <button
+                type="button"
+                className="secondary-action"
+                onClick={() => {
+                  setQuick(false);
+                  setStep(0);
+                  setError("");
+                }}
+              >
+                Use detailed setup
+              </button>
+            </div>
+          </fieldset>
+        </form>
+        {error && (
+          <div className="notice card" role="alert">
+            <p>{error}</p>
+            {c.mode === "live" && (
+              <button
+                className="secondary-action"
+                onClick={() => {
+                  change({ mode: "synthetic" });
+                  setError("");
+                }}
+              >
+                Switch to synthetic solar
+              </button>
+            )}
+          </div>
+        )}
+        {c.mode === "synthetic" && (
+          <p className="profile-note">
+            The plan will use synthetic solar.{" "}
+            <button
+              type="button"
+              className="text-action"
+              onClick={() => change({ mode: "live" })}
+            >
+              Use weather forecast
+            </button>
+          </p>
+        )}
+      </div>
+    );
   return (
     <>
       <ol className="steps" aria-label="Onboarding progress">
@@ -235,15 +414,7 @@ function Wizard({
         <fieldset disabled={busy}>
           <legend>{stages[step]}</legend>
           {step < 5 ? (
-            <HouseholdFields
-              step={step}
-              household={house}
-              set={setHouse}
-              peak={peak}
-              setPeak={setPeak}
-              outages={outages}
-              setOutages={setOutages}
-            />
+            <HouseholdFields step={step} {...fields} />
           ) : (
             <dl className="review">
               <div>
@@ -282,6 +453,19 @@ function Wizard({
             </dl>
           )}
           <div className="link-row">
+            {!edit && (
+              <button
+                type="button"
+                className="secondary-action"
+                onClick={() => {
+                  setQuick(true);
+                  setStep(0);
+                  setError("");
+                }}
+              >
+                Back to quick setup
+              </button>
+            )}
             {step > 0 && (
               <button
                 type="button"

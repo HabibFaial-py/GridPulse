@@ -1,8 +1,20 @@
-"use client";
+﻿"use client";
 
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
-import { runAnalysis, type Analysis } from "../lib/analysis-api";
+import {
+  runAnalysis,
+  type Analysis,
+  type ReplanResult,
+} from "../lib/analysis-api";
+import {
+  energy,
+  karachiDay,
+  money,
+  percent,
+  planDate,
+  timeOf,
+} from "../lib/energy-view";
 import {
   cloudRun,
   guestEntry,
@@ -13,7 +25,13 @@ import {
   type Saved,
 } from "../lib/workspace";
 import { openRecord, useWorkspace } from "../lib/use-workspace";
+import { usePlanningClock } from "../lib/use-planning-clock";
 import { ForecastResult, RiskResult } from "./analysis-results";
+import { DailyActions } from "./daily-actions";
+import { DaySummary } from "./day-summary";
+import { EnergyFlow } from "./energy-flow";
+import { EnergyIcon } from "./energy-icon";
+import { ReplanPanel } from "./replan-panel";
 import { Schedule } from "./schedule";
 
 type View = "dashboard" | "schedule" | "risk";
@@ -22,57 +40,96 @@ export function WorkspaceDashboard({
   mode,
   view,
   installation,
+  analysisId,
 }: {
   mode: Mode;
   view: View;
   installation?: string;
+  analysisId?: string;
 }) {
   const { state, error: loadError } = useWorkspace(mode);
   const [selected, setSelected] = useState(installation ?? "");
   const [loaded, setLoaded] = useState<Saved | null>(null);
-  const [day, setDay] = useState<number | null>(null);
-  const [error, setError] = useState(""),
-    [busy, setBusy] = useState(false);
+  const [revision, setRevision] = useState<ReplanResult>();
+  const [day, setDay] = useState(0);
+  const [error, setError] = useState("");
+  const [busy, setBusy] = useState(false);
   const working = useRef(false);
+  const now = usePlanningClock();
+  const today = karachiDay(new Date(now));
   const home =
     state?.homes.find(
       (h) => h.id === (selected || state.preferences.default_installation_id),
     ) ?? state?.homes[0];
-  const saved = state?.history.find(
-    (r) => mode !== "account" || r.installation_id === home?.id,
+  const records = state?.history.filter(
+    (record) => mode !== "account" || record.installation_id === home?.id,
   );
+  const saved =
+    records?.find((record) => record.id === analysisId) ??
+    records?.find((record) => record.analysis_date === today) ??
+    records?.[0];
   useEffect(() => {
     let active = true;
     if (saved)
       openRecord(saved, mode).then(
-        (r) => {
-          if (active) setLoaded(r);
+        (record) => {
+          if (active) setLoaded(record);
         },
-        (e) => {
-          if (active) setError(e.message);
+        (cause) => {
+          if (active) setError(cause.message);
         },
       );
     return () => {
       active = false;
     };
   }, [saved, mode]);
+
   const record =
     loaded && (mode !== "account" || loaded.installation_id === home?.id)
       ? loaded
       : null;
   const result = record?.result;
-  const offset = day ?? home?.configuration.day_offset ?? 1;
-  async function run(synthetic = false) {
+  const activeDay = result?.forecast.valid_from;
+  const activeRevision =
+    revision?.starts_at.slice(0, 10) === today &&
+    (!activeDay || activeDay.slice(0, 10) === today)
+      ? revision
+      : undefined;
+  const currentSlot =
+    result?.plan.intervals.findIndex(
+      ({ start }) =>
+        Date.parse(start) <= now && Date.parse(start) + 1_800_000 > now,
+    ) ?? -1;
+  const tomorrowIsActive =
+    activeDay?.slice(0, 10) === karachiDay(new Date(now + 86_400_000));
+  const dayLabel = tomorrowIsActive
+    ? "Tomorrow’s plan"
+    : activeDay && activeDay.slice(0, 10) !== today
+      ? "Saved plan"
+      : "Today";
+  const heading =
+    view === "dashboard"
+      ? dayLabel
+      : view === "schedule"
+        ? "Energy Plan"
+        : "Outage risk";
+  const capacity =
+    record?.household?.configuration.battery.capacity_kwh ??
+    home?.configuration.battery.capacity_kwh ??
+    10;
+
+  async function run(offset: number, synthetic = false) {
     if (!home || working.current) return;
     working.current = true;
+    setDay(offset);
     setBusy(true);
     setError("");
     try {
-      if (mode === "account" && home.id)
+      if (mode === "account" && home.id) {
         setLoaded(
           await cloudRun(home.id, offset, synthetic ? "synthetic" : undefined),
         );
-      else {
+      } else {
         const configuration = {
           ...home.configuration,
           day_offset: offset,
@@ -85,11 +142,11 @@ export function WorkspaceDashboard({
           new AbortController().signal,
         );
         const entry = guestEntry({ ...home, configuration }, analysis);
-        setLoaded(entry);
         putLocal(
           keys.history,
           [entry, ...readLocal<Saved[]>(keys.history, [])].slice(0, 8),
         );
+        setLoaded(entry);
       }
     } catch (cause) {
       setError(
@@ -102,137 +159,244 @@ export function WorkspaceDashboard({
       setBusy(false);
     }
   }
+
   return (
     <section className="dashboard product">
-      <p className="eyebrow">
-        {mode === "account"
-          ? "Account workspace"
-          : "Guest workspace · device-local storage"}
+      <h1>{heading}</h1>
+      <p className="profile-meta">
+        {home
+          ? home.name +
+            (activeDay ? " · " + planDate(activeDay) : "") +
+            " · Karachi time"
+          : "Plan appliance use, battery charge and backup around the day ahead."}
       </p>
-      <h1>
-        {view === "dashboard"
-          ? "Energy dashboard"
-          : view === "schedule"
-            ? "Energy schedule"
-            : "Risk analysis"}
-      </h1>
       {(loadError || error) && (
         <div role="alert" className="notice card">
           <p>{loadError || error}</p>
-          {error &&
-            home?.configuration.mode === "live" &&
-            view === "dashboard" && (
-              <button
-                className="secondary-action"
-                disabled={busy}
-                onClick={() => run(true)}
-              >
-                Run with synthetic solar
-              </button>
-            )}
+          {error && home?.configuration.mode !== "synthetic" && (
+            <button
+              className="secondary-action"
+              disabled={busy}
+              onClick={() => run(day, true)}
+            >
+              Run with synthetic solar
+            </button>
+          )}
         </div>
       )}
       {!state && !loadError && (
         <p role="status" className="notice">
-          Loading your workspace…
+          Loading your household…
         </p>
       )}
       {state && !home && (
-        <div className="card notice">
-          <h2>Configure your first household</h2>
-          <p>Add your equipment and tariff to produce a daily plan.</p>
-          <Link href="/onboarding" className="primary-action">
-            Start household setup
-          </Link>
+        <div className="today-layout">
+          <section className="action-panel">
+            <h2>Set up your first home</h2>
+            <p className="profile-meta">
+              Start with your solar, battery and a few household estimates. You
+              can enter exact equipment settings later.
+            </p>
+            <div className="link-row">
+              <Link href="/onboarding" className="primary-action">
+                Create my energy plan <EnergyIcon name="arrow" />
+              </Link>
+            </div>
+            <p className="profile-note">
+              {mode === "account"
+                ? "Your household is saved to your account."
+                : "Guest plans and household details stay on this device."}
+            </p>
+          </section>
+          <section className="landing-demo-state">
+            <h2>Explore a plan first</h2>
+            <p>
+              See how a modeled Karachi home shifts appliance use and saves
+              battery charge for outages.
+            </p>
+            <Link className="secondary-action" href="/twin">
+              Explore the reference home
+            </Link>
+          </section>
         </div>
       )}
       {home && (
         <>
-          <div className="toolbar card">
-            {state!.homes.length > 1 ? (
+          <div className="toolbar card analysis-toolbar">
+            {state!.homes.length > 1 && (
               <label>
-                Installation
+                Household
                 <select
                   value={home.id}
                   disabled={busy}
                   onChange={(e) => {
                     setSelected(e.target.value);
-                    setDay(null);
                     setError("");
+                    setRevision(undefined);
                   }}
                 >
-                  {state!.homes.map((h) => (
-                    <option key={h.id} value={h.id}>
-                      {h.name}
+                  {state!.homes.map((house) => (
+                    <option key={house.id} value={house.id}>
+                      {house.name}
                     </option>
                   ))}
                 </select>
               </label>
-            ) : (
-              <strong>{home.name}</strong>
             )}
-            {view === "dashboard" ? (
-              <>
-                <label>
-                  Planning day
-                  <select
-                    value={offset}
-                    disabled={busy}
-                    onChange={(e) => setDay(+e.target.value)}
-                  >
-                    <option value="0">Today</option>
-                    <option value="1">Tomorrow</option>
-                    {[2, 3, 4, 5].map((n) => (
-                      <option value={n} key={n}>
-                        In {n} days
-                      </option>
-                    ))}
-                  </select>
-                </label>
-                <button
-                  className="primary-action"
-                  disabled={busy}
-                  onClick={() => run()}
-                >
-                  {busy ? "Calculating…" : "Run analysis"}
-                </button>
-                <Link className="secondary-action" href="/household">
-                  Edit household
-                </Link>
-              </>
-            ) : (
-              <Link className="secondary-action" href="/dashboard">
-                Open dashboard
-              </Link>
-            )}
+            <label className="plan-day-picker">
+              Analysis day
+              <select
+                value={day}
+                disabled={busy}
+                onChange={(e) => setDay(+e.target.value)}
+              >
+                <option value={0}>Today</option>
+                <option value={1}>Tomorrow</option>
+                {[2, 3, 4, 5].map((offset) => (
+                  <option key={offset} value={offset}>
+                    In {offset} days
+                  </option>
+                ))}
+              </select>
+            </label>
+            <button
+              className="primary-action"
+              disabled={busy}
+              onClick={() => run(day)}
+            >
+              {busy ? "Calculating…" : "Run a new analysis"}
+            </button>
+            <button
+              className="secondary-action"
+              disabled={busy}
+              onClick={() => run(tomorrowIsActive ? 0 : 1)}
+            >
+              {tomorrowIsActive ? "Plan today" : "Explore tomorrow"}
+            </button>
           </div>
           {busy && (
-            <p role="status" className="notice">
-              Calculating solar, dispatch and outage risk…
+            <p className="status-surface" role="status">
+              Calculating solar, appliance times and outage risk.{" "}
+              {result && "The previous plan remains below."}
             </p>
           )}
           {!result && !busy && (
-            <p className="card notice">
-              Run a household analysis from the dashboard to create a plan.
+            <p className="notice card">
+              Choose a day and run an analysis to see what to do and when.
             </p>
           )}
-          {result && (
+          {view === "dashboard" && activeRevision && (
+            <RevisedDay
+              revision={activeRevision}
+              now={now}
+              capacity={home.configuration.battery.capacity_kwh}
+            />
+          )}
+          {result && view === "dashboard" && !activeRevision && (
             <>
-              <p className="profile-meta">
-                Selected analysis {record.analysis_date} · estimated from the
-                saved configuration at the time of analysis.
-              </p>
-              {view === "dashboard" && (
-                <>
-                  <Overview analysis={result} />
-                  <ForecastResult forecast={result.forecast} />
-                  <RiskResult analysis={result} />
-                  <Schedule analysis={result} />
-                </>
+              <DaySummary analysis={result} capacity={capacity} />
+              {result.forecast.status === "stale" && (
+                <p className="notice card" role="status">
+                  Weather updates are unavailable. This plan uses the last
+                  cached forecast.
+                </p>
               )}
-              {view === "schedule" && <Schedule analysis={result} />}
-              {view === "risk" && <RiskResult analysis={result} />}
+              <div className="today-layout">
+                <DailyActions analysis={result} capacity={capacity} />
+                <EnergyFlow
+                  key={record.id}
+                  plan={result.plan}
+                  capacity={capacity}
+                  start={currentSlot >= 0 ? currentSlot : undefined}
+                  demand={result.forecast.essential_kw.map(
+                    (kw, i) => kw + result.forecast.fixed_kw[i],
+                  )}
+                />
+              </div>
+              <div className="link-row">
+                <Link
+                  className="text-action"
+                  href={
+                    "/schedule?analysis=" +
+                    encodeURIComponent(record.id) +
+                    (home.id
+                      ? "&installation=" + encodeURIComponent(home.id)
+                      : "")
+                  }
+                >
+                  Open the Energy Plan
+                </Link>
+                <Link className="text-action" href="/outage">
+                  Estimate outage backup
+                </Link>
+                <a className="text-action" href="#replan">
+                  Adjust the rest of today
+                </a>
+              </div>
             </>
+          )}
+          {view === "schedule" && activeRevision && (
+            <div className="status-surface">
+              <strong>
+                Revised schedule from {timeOf(activeRevision.starts_at)} Karachi
+                time
+              </strong>
+              <p>
+                Use the revised timeline and appliance activity for the rest of
+                today.
+              </p>
+              <a className="text-action" href="#replan">
+                Open the revised timeline
+              </a>
+            </div>
+          )}
+          {result &&
+            view === "schedule" &&
+            (activeRevision ? (
+              <details>
+                <summary>View original full-day schedule</summary>
+                <Schedule key={record.id} analysis={result} />
+              </details>
+            ) : (
+              <Schedule key={record.id} analysis={result} />
+            ))}
+          {result && view === "risk" && <RiskResult analysis={result} />}
+          {view !== "risk" && (
+            <ReplanPanel
+              key={home.id}
+              configuration={home.configuration}
+              prior={result}
+              deviceLocal={mode !== "account"}
+              priorCapacity={capacity}
+              onResult={setRevision}
+            />
+          )}
+          {result && view === "dashboard" && (
+            <>
+              <Overview analysis={result} />
+              <details>
+                <summary>
+                  {activeRevision
+                    ? "Full-day analysis weather, demand and modeled risk"
+                    : "Weather, demand and modeled risk"}
+                </summary>
+                <ForecastResult forecast={result.forecast} />
+                <RiskResult analysis={result} />
+              </details>
+            </>
+          )}
+          {result && (
+            <p className="profile-note">
+              Analysis calculated{" "}
+              {new Date(record.created_at).toLocaleString("en-GB", {
+                timeZone: "Asia/Karachi",
+              })}{" "}
+              Karachi time.{" "}
+              {result.forecast.status === "synthetic"
+                ? "Uses a synthetic solar profile."
+                : "Uses modeled solar and estimated household demand."}{" "}
+              Actions are advisory.
+            </p>
           )}
         </>
       )}
@@ -240,33 +404,126 @@ export function WorkspaceDashboard({
   );
 }
 
-export function Overview({ analysis: a }: { analysis: Analysis }) {
-  const { plan, optimized, comparison } = a;
+function RevisedDay({
+  revision,
+  now,
+  capacity,
+}: {
+  revision: ReplanResult;
+  now: number;
+  capacity: number;
+}) {
+  const { plan, starts_at, forecast_status, essential_kw, fixed_kw } = revision;
+  const nextOutage = plan.intervals.find(
+    (row) => !row.grid_available && Date.parse(row.start) + 1_800_000 > now,
+  );
+  const runs = plan.appliance_runs.filter((run) => Date.parse(run.start) > now);
+  const current = Math.max(
+    0,
+    plan.intervals.findIndex(
+      (row) =>
+        Date.parse(row.start) <= now && Date.parse(row.start) + 1_800_000 > now,
+    ),
+  );
+  return (
+    <div className="today-layout">
+      <section className="action-panel">
+        <h2>Revised plan for today</h2>
+        <p className="profile-note">
+          Starts at {timeOf(starts_at)} with{" "}
+          {percent(plan.battery_energy_kwh[0] / capacity)} reported charge ·{" "}
+          {forecast_status === "synthetic"
+            ? "Synthetic solar"
+            : forecast_status === "stale"
+              ? "Stale cached solar forecast"
+              : "Weather-based solar"}
+          .
+        </p>
+        <ul className="action-list">
+          {nextOutage && (
+            <li>
+              <strong>Check backup for the modeled outage</strong>
+              <span>{timeOf(nextOutage.start)}</span>
+              <p>
+                Battery planned at{" "}
+                {percent(
+                  plan.battery_energy_kwh[plan.intervals.indexOf(nextOutage)] /
+                    capacity,
+                )}{" "}
+                when this interval starts.
+              </p>
+            </li>
+          )}
+          {runs.map((run) => (
+            <li key={run.name}>
+              <strong>Run {run.name.toLowerCase()}</strong>
+              <span>
+                {timeOf(run.start)}–{timeOf(run.end)}
+              </span>
+            </li>
+          ))}
+          {!runs.length && (
+            <li>
+              <strong>No upcoming appliance starts</strong>
+              <p>
+                See the plan comparison for activity you confirmed or carried
+                forward.
+              </p>
+            </li>
+          )}
+          {plan.unserved_essential_kwh > 0.00001 && (
+            <li>
+              <strong>Essential demand may be unmet</strong>
+              <span>{energy(plan.unserved_essential_kwh)}</span>
+            </li>
+          )}
+        </ul>
+        <div className="link-row">
+          <a className="text-action" href="#replan">
+            Compare or revise this plan
+          </a>
+          <Link className="text-action" href="/schedule">
+            Open the Energy Plan
+          </Link>
+          <Link className="text-action" href="/outage">
+            Check backup runtime
+          </Link>
+        </div>
+      </section>
+      <EnergyFlow
+        key={starts_at}
+        plan={plan}
+        demand={essential_kw.map((kw, i) => kw + fixed_kw[i])}
+        capacity={capacity}
+        start={current}
+        title="Revised household energy flow"
+      />
+    </div>
+  );
+}
+
+export function Overview({ analysis }: { analysis: Analysis }) {
+  const { plan, optimized, comparison } = analysis;
   const cards = [
-    ["Grid import cost", plan.import_cost.toFixed(2) + " " + plan.currency],
+    ["Estimated grid import cost", money(plan.import_cost, plan.currency)],
     [
-      "Estimated baseline cost difference",
+      "Net cost vs. baseline",
       comparison.deterministic_comparable
-        ? comparison.deterministic_cost_difference.toFixed(2) +
-          " " +
-          plan.currency
+        ? money(comparison.deterministic_cost_difference, plan.currency)
         : "Different service or ending charge",
     ],
+    ["Peak-period imports", energy(optimized.peak_import_kwh)],
     [
-      "Expected peak-period import",
-      optimized.peak_import_kwh.toFixed(2) + " kWh",
-    ],
-    [
-      "Final planned battery energy",
-      plan.battery_energy_kwh[48].toFixed(2) + " kWh",
+      "Expected essential demand unmet",
+      energy(optimized.expected_essential_unserved_kwh),
     ],
   ];
   return (
     <dl className="metric-grid overview">
-      {cards.map(([k, v]) => (
-        <div className="card metric" key={k}>
-          <dt>{k}</dt>
-          <dd>{v}</dd>
+      {cards.map(([label, value]) => (
+        <div className="metric" key={label}>
+          <dt>{label}</dt>
+          <dd>{value}</dd>
         </div>
       ))}
     </dl>

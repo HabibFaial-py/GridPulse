@@ -1,5 +1,7 @@
 import type { Analysis } from "../lib/analysis-api";
 import { formatWindows, slotLabel } from "./household-fields";
+import { EnergyTimeline } from "./energy-timeline";
+import { usePlanningClock } from "../lib/use-planning-clock";
 
 const pkt = new Intl.DateTimeFormat("en-GB", {
   timeZone: "Asia/Karachi",
@@ -8,9 +10,19 @@ const pkt = new Intl.DateTimeFormat("en-GB", {
 });
 export const timeOf = (timestamp: string) => pkt.format(new Date(timestamp));
 
-export function Schedule({ analysis }: { analysis: Analysis }) {
+export function Schedule({
+  analysis,
+  reference = false,
+}: {
+  analysis: Analysis;
+  reference?: boolean;
+}) {
   const { plan, forecast } = analysis;
   const rows = plan.intervals;
+  const now = usePlanningClock();
+  const futureRuns = plan.appliance_runs
+    .filter((run) => reference || Date.parse(run.start) > now)
+    .sort((a, b) => a.start.localeCompare(b.start));
   const active = (predicate: (row: (typeof rows)[number]) => boolean) =>
     formatWindows(rows.flatMap((row, i) => (predicate(row) ? [i] : []))) ||
     "None";
@@ -26,11 +38,38 @@ export function Schedule({ analysis }: { analysis: Analysis }) {
   ];
   return (
     <section className="plan-results">
-      <h2>Daily energy schedule</h2>
+      <h2>Daily checklist</h2>
       <p className="profile-meta">
         {forecast.valid_from.slice(0, 10)} · Karachi time · advisory plan
       </p>
-      <div className="card chart-card">
+      <ol className="action-list">
+        {futureRuns.map((run) => (
+          <li key={run.name + run.start}>
+            <strong>Run {run.name.toLowerCase()}</strong>
+            <span>
+              {timeOf(run.start)}–{timeOf(run.end)}
+            </span>
+            <p>{run.power_kw.toFixed(2)} kW scheduled appliance power</p>
+          </li>
+        ))}
+        {!futureRuns.length && (
+          <li>
+            <strong>No remaining appliance starts on this plan</strong>
+            <p>The timeline still shows all modeled intervals for this date.</p>
+          </li>
+        )}
+      </ol>
+      <div className="plan-results">
+        <EnergyTimeline
+          plan={plan}
+          demand={forecast.essential_kw.map(
+            (kw, i) => kw + forecast.fixed_kw[i],
+          )}
+          peakSlots={forecast.peak_slots}
+        />
+      </div>
+      <details className="card chart-card">
+        <summary>Charging windows, tariffs and planned reserves</summary>
         <dl className="review">
           {actions.map(([k, v]) => (
             <div key={k}>
@@ -53,7 +92,7 @@ export function Schedule({ analysis }: { analysis: Analysis }) {
             </div>
           ))}
         </dl>
-      </div>
+      </details>
       <p className="profile-note">
         {forecast.warnings.join(" ")} Day-ahead setpoints describe recommended
         actions. Hardware control remains manual.

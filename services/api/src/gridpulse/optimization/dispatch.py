@@ -111,9 +111,11 @@ def candidate_starts(appliance: FlexibleAppliance) -> list[int]:
 
 
 def optimize_dispatch(
-    household: PlanningHousehold, policy: DispatchPolicy | None = None
+    household: PlanningHousehold, policy: DispatchPolicy | None = None, *, start_slot: int = 0
 ) -> DispatchPlan:
-    """Compute a one-day advisory plan using the supplied profile and tariff."""
+    """Compute a full-day or remaining-day plan starting at a half-hour boundary."""
+    if not 0 <= start_slot < SLOTS:
+        raise ValueError("Dispatch must start inside the planning day.")
     policy = policy or DispatchPolicy()
     battery = household.battery
     charge_factor, discharge_factor = battery.energy_factors(HALF_HOUR)
@@ -129,6 +131,8 @@ def optimize_dispatch(
     connection = np.array(
         [policy.grid_limit_kw if slot.grid_available else 0 for slot in intervals]
     )
+    for profile in (pv, essential, other, connection):
+        profile[:start_slot] = 0
     flexible_kw = sum(a.power_kw for a in household.household.flexible_appliances)
     grid = np.minimum(connection, essential + other + flexible_kw + battery.max_charge_kw)
     export_limit = np.minimum(connection, pv) * policy.allow_export
@@ -161,7 +165,12 @@ def optimize_dispatch(
     appliance_columns = [{} for _ in intervals]
     runs = []
     for appliance in household.household.flexible_appliances:
-        starts = candidate_starts(appliance)
+        starts = [start for start in candidate_starts(appliance) if start >= start_slot]
+        if not starts:
+            raise InfeasibleDispatch(
+                f"{appliance.name} cannot finish in its remaining window. "
+                "Extend its window or remove it from today's plan."
+            )
         choices = model.variables(1, count=len(starts), binary=True)
         model.row(dict.fromkeys(choices, 1), 1, 1)
         for start, column in zip(starts, choices, strict=True):
@@ -172,7 +181,11 @@ def optimize_dispatch(
     initial_energy = battery.capacity_kwh * battery.initial_soc
     model.row({energy[0]: 1}, initial_energy, initial_energy)
     model.row({energy[-1]: 1}, lower=terminal * battery.capacity_kwh)
-    for t in range(SLOTS):
+    # Keep existing daily column indices. The prefix just anchors the new initial energy.
+    for t in range(start_slot):
+        model.row({energy[t + 1]: 1}, initial_energy, initial_energy)
+        model.row({discharge[t]: 1}, 0, 0)
+    for t in range(start_slot, SLOTS):
         model.row({energy[t + 1]: 1}, lower=battery.min_soc * battery.capacity_kwh)
         model.row(
             {energy[t + 1]: 1, shortfall[t]: 1}, lower=policy.reserve_soc * battery.capacity_kwh
@@ -264,6 +277,7 @@ def optimize_dispatch(
             unserved_nonessential_kw=x[shed_other[t]],
         )
         for t, slot in enumerate(intervals)
+        if t >= start_slot
     )
     import_cost = float(buy @ x[imports] * HALF_HOUR)
     export_credit = float(sell @ x[exports] * HALF_HOUR)
@@ -279,7 +293,7 @@ def optimize_dispatch(
         exported_kwh=x[exports].sum() * HALF_HOUR,
         unserved_essential_kwh=x[shed_essential].sum() * HALF_HOUR,
         unserved_nonessential_kwh=x[shed_other].sum() * HALF_HOUR,
-        battery_energy_kwh=tuple(x[energy]),
+        battery_energy_kwh=tuple(x[energy][start_slot:]),
         appliance_runs=tuple(schedule),
         intervals=dispatch,
     )

@@ -141,6 +141,7 @@ export type Mode = "account" | "guest" | "unconfigured";
 export const keys = {
   house: "gridpulse.guest.v1.household",
   history: "gridpulse.guest.v1.history",
+  replan: "gridpulse.guest.v1.remaining-plan",
   prefs: "gridpulse.guest.v1.preferences",
 };
 
@@ -255,8 +256,25 @@ export const twinSchema = z.object({
   generated_at: z.string(),
   cache_status: z.enum(["cached", "stale", "generated"]),
   automatic: z.boolean().default(false),
-  history: z.array(z.object({
-    generated_at:z.string(),analysis_date:z.string(),freshness:z.string(),
-    summary:z.object({solar_kwh:z.number(),cost:z.number(),reliability:z.number()}),
-  })).default([]),
+  system: z
+    .object({
+      solar_kw: z.number(),
+      inverter_kw: z.number(),
+      battery_kwh: z.number().positive(),
+    })
+    .nullish(),
+  history: z
+    .array(
+      z.object({
+        generated_at: z.string(),
+        analysis_date: z.string(),
+        freshness: z.string(),
+        summary: z.object({
+          solar_kwh: z.number(),
+          cost: z.number(),
+          reliability: z.number(),
+        }),
+      }),
+    )
+    .default([]),
 });

@@ -1,35 +1,66 @@
-import Link from "next/link";
+﻿import Link from "next/link";
+import { EnergyIcon } from "../components/energy-icon";
+import { LandingDemo } from "../components/landing-demo";
 
 export default function Home() {
   return (
-    <section className="hero">
-      <div>
-        <p className="eyebrow">Karachi, Pakistan</p>
-        <h1>Plan your home around solar and outages</h1>
-        <p className="lede">
-          Turn tomorrow’s solar forecast into a household plan. See when to charge your battery,
-          run appliances and draw from the grid, and what happens when the power goes out.
-        </p>
-        <div className="link-row">
-          <Link className="primary-action" href="/onboarding">Start household analysis</Link>
-          <Link className="secondary-action" href="/twin">Explore the Karachi Digital Twin</Link>
+    <div className="landing">
+      <section className="landing-opening">
+        <div>
+          <h1>Know when to use energy.</h1>
+          <p className="lede">
+            Choose when to run appliances and how much battery to keep for
+            outages. GridPulse builds a household plan from Karachi’s weather,
+            your equipment and your electricity prices.
+          </p>
+          <div className="link-row">
+            <Link className="primary-action" href="/onboarding">
+              Create my energy plan <EnergyIcon name="arrow" />
+            </Link>
+            <Link className="text-action" href="/twin">
+              Explore a reference household
+            </Link>
+          </div>
+          <p className="profile-note">
+            Start with your solar capacity, battery size and a few appliance
+            estimates. No account needed.
+          </p>
         </div>
-      </div>
-      <div className="hero-art" aria-hidden="true">
-        <div className="sun" />
-        <div className="panels"><i /><i /><i /></div>
-        <div className="horizon" />
-      </div>
-      <section className="landing-method">
-        <h2>From forecast to daily plan</h2>
-        <div className="landing-steps">
-          <article><h3>Configure your household</h3><p>Set your solar panels, battery, appliances and electricity prices. Presets help you start with estimates.</p></article>
-          <article><h3>Build a day-ahead schedule</h3><p>Use Karachi weather and estimated household demand to calculate charging periods and appliance runtimes.</p></article>
-          <article><h3>Compare outage scenarios</h3><p>See how changes to battery reserve, demand and outage assumptions affect essential loads and cost.</p></article>
-        </div>
-        <p className="profile-note">GridPulse provides advisory schedules, modeled solar generation and conditional risk estimates based on weather and household assumptions.</p>
-        <p className="link-row"><Link href="/reference">Open the reference analysis workbench</Link></p>
+        <LandingDemo />
       </section>
-    </section>
+      <div className="landing-workflows">
+        <Link href="/onboarding">
+          <h2>
+            <EnergyIcon name="plan" /> Plan the day
+          </h2>
+          <p>
+            Find appliance windows, see when the battery should charge, and
+            review estimated grid costs.
+          </p>
+        </Link>
+        <Link href="/outage">
+          <h2>
+            <EnergyIcon name="battery" /> Check your backup
+          </h2>
+          <p>
+            See how the appliances you need and the charge you have affect your
+            estimated runtime.
+          </p>
+        </Link>
+        <Link href="/what-if">
+          <h2>
+            <EnergyIcon name="sliders" /> Try a different setup
+          </h2>
+          <p>
+            Compare a bigger battery, less sun or a longer outage before making
+            a change.
+          </p>
+        </Link>
+      </div>
+      <p className="profile-note">
+        GridPulse provides advisory plans based on forecasts and household
+        assumptions. Equipment operation stays in your hands.
+      </p>
+    </div>
   );
 }

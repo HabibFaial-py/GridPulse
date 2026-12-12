@@ -67,7 +67,10 @@ export function History({ mode }: { mode: Mode }) {
     if (mode === "account") await cloud("analyses/" + id, "DELETE");
     const history =
       id === "all" ? [] : state.history.filter((r) => r.id !== id);
-    if (mode !== "account") putLocal(keys.history, history);
+    if (mode !== "account") {
+      putLocal(keys.history, history);
+      if (id === "all") localStorage.removeItem(keys.replan);
+    }
     setState({ ...state, history });
     setResults((current) => current?.filter((r) => r.id !== id) ?? null);
     if (selected?.id === id || id === "all") setSelected(null);
@@ -75,7 +78,7 @@ export function History({ mode }: { mode: Mode }) {
   }
   return (
     <section className="dashboard product">
-      <h1>Historical analytics</h1>
+      <h1>Plan history</h1>
       <p className="profile-meta">
         {mode === "account"
           ? "Saved account analyses"
@@ -178,14 +181,14 @@ export function History({ mode }: { mode: Mode }) {
                           yAxisId="cost"
                           dataKey="cost"
                           name="Cost (PKR)"
-                          stroke="#14614a"
+                          stroke="var(--grid-ink)"
                           isAnimationActive={false}
                         />
                         <Line
                           yAxisId="service"
                           dataKey="reliability"
                           name="Reliability (%)"
-                          stroke="#9b5d14"
+                          stroke="var(--green)"
                           isAnimationActive={false}
                         />
                       </LineChart>

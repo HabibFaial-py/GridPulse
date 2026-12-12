@@ -1,5 +1,27 @@
 # Energy model
 
+## Remaining-day dispatch
+
+A replan runs the same MILP from the next full half-hour in Karachi to midnight.
+Its battery initial condition is the user's reported estimate for that boundary.
+The response includes only remaining intervals and their battery boundaries.
+The earlier portion of the current interval is outside the forecast. A grid
+override affects only its specified future window, clipped at midnight.
+
+Completed or skipped flexible loads are omitted. A reported running appliance
+continues from the boundary for its entered remaining runtime. Any other
+appliance run must fit its window in the remaining intervals. The default
+ending charge continues to use the household's midnight assumption. Lowering
+the ending target for a replan leaves the physical battery floor in force.
+Replans report deterministic results. The saved full-day Monte Carlo outcomes
+apply to the saved plan's assumptions.
+
+The Outage Planner's immediate estimate uses constant AC load and solar
+input. Battery AC energy equals usable stored energy times discharge
+efficiency. Maximum AC power is constrained by the battery discharge limit
+and inverter capacity remaining after serving load with solar. The weather-aware
+estimate uses the actual solver and reports unmet demand in the affected intervals.
+
 ## Weather-based solar and estimated load
 
 The physical model uses the provider's plane-of-array irradiance for the panel tilt

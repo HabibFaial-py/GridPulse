@@ -1,148 +1,153 @@
-"use client";
+﻿"use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
-import type { z } from "zod";
-import { twinSchema } from "../lib/workspace";
+import Link from "next/link";
+import { energy, money, percent, planDate, timeOf } from "../lib/energy-view";
+import { useTwin } from "../lib/use-twin";
 import { ForecastResult, RiskResult } from "./analysis-results";
+import { DailyActions } from "./daily-actions";
+import { DaySummary } from "./day-summary";
+import { EnergyFlow } from "./energy-flow";
 import { Schedule } from "./schedule";
-import { Overview } from "./workspace-dashboard";
 
 export function Twin() {
-  const [data, setData] = useState<z.infer<typeof twinSchema> | null>(null),
-    [error, setError] = useState(""),
-    [busy, setBusy] = useState(true);
-  const pending = useRef<AbortController | null>(null);
-  const load = useCallback(async (refresh: boolean) => {
-    if (pending.current) return;
-    const controller = new AbortController();
-    pending.current = controller;
-    setBusy(true);
-    setError("");
-    try {
-      const origin =
-        process.env.NEXT_PUBLIC_API_BASE_URL || "http://127.0.0.1:8000";
-      const response = await fetch(
-        new URL("/api/v1/twin" + (refresh ? "?refresh=true" : ""), origin),
-        {
-          cache: "no-store",
-          signal: AbortSignal.any([
-            AbortSignal.timeout(110_000),
-            controller.signal,
-          ]),
-        },
-      );
-      if (!response.ok)
-        throw new Error("The Karachi Digital Twin is temporarily unavailable.");
-      setData(twinSchema.parse(await response.json()));
-    } catch (cause) {
-      if (!controller.signal.aborted)
-        setError(
-          cause instanceof Error
-            ? cause.message
-            : "Unable to load the Digital Twin.",
-        );
-    } finally {
-      if (pending.current === controller) {
-        pending.current = null;
-        setBusy(false);
-      }
-    }
-  }, []);
-  useEffect(() => {
-    void Promise.resolve().then(() => load(false));
-    return () => {
-      const active = pending.current;
-      pending.current = null;
-      active?.abort();
-    };
-  }, [load]);
+  const { data, error, busy, load } = useTwin();
+  const analysis = data?.analysis;
+  const capacity = data?.system?.battery_kwh ?? null;
   return (
     <section className="dashboard product">
-      <p className="eyebrow">Public simulation · Karachi, Pakistan</p>
-      <h1>Karachi Digital Twin</h1>
+      <h1>Karachi reference home</h1>
       <p className="profile-meta">
-        A simulated household with a 6 kW solar array, 5 kW inverter and 10 kWh
-        battery. Household loads, tariffs and outage probabilities are
-        illustrative.
+        Explore a simulated household. Its demand, tariff and outages are
+        illustrative. Solar uses a physical model when weather is available.
       </p>
-      <button
-        className="secondary-action"
-        disabled={busy}
-        onClick={() => load(true)}
-      >
-        {busy
-          ? "Loading analysis…"
-          : data?.automatic
-            ? "Check for latest update"
-            : "Refresh reference analysis"}
-      </button>
+      <div className="link-row">
+        <Link href="/onboarding" className="primary-action">
+          Create my energy plan
+        </Link>
+        <button
+          className="secondary-action"
+          disabled={busy}
+          onClick={() => load(true)}
+        >
+          {busy
+            ? "Loading reference plan…"
+            : data?.automatic
+              ? "Check for the latest update"
+              : "Refresh analysis"}
+        </button>
+      </div>
       {error && (
         <p className="card notice" role="alert">
           {error}
         </p>
       )}
-      {data && (
+      {busy && !data && (
+        <p className="status-surface" role="status">
+          Loading the forecast and optimizer result…
+        </p>
+      )}
+      {data && analysis && (
         <>
           <p className="profile-note">
-            Generated{" "}
-            <time dateTime={data.generated_at}>
-              {new Date(data.generated_at).toLocaleString("en-GB", {
-                timeZone: "Asia/Karachi",
-              })}{" "}
-              PKT
-            </time>{" "}
-            · {data.cache_status} public result
-            {data.automatic ? " · Scheduled hourly" : " · On-demand refresh"}
+            {planDate(analysis.forecast.valid_from)} plan · Calculated{" "}
+            {planDate(data.generated_at)} at {timeOf(data.generated_at)} Karachi
+            time · {data.automatic ? "Scheduled updates" : "On-demand updates"}
           </p>
-          {data.cache_status === "stale" && (
-            <p className="card notice">
-              Showing the last available analysis for{" "}
-              {data.analysis.forecast.valid_from.slice(0, 10)}.
+          {data.system && (
+            <p className="profile-note">
+              {data.system.solar_kw} kW solar · {data.system.inverter_kw} kW
+              inverter · {energy(data.system.battery_kwh)} battery
             </p>
           )}
-          {data.analysis.forecast.status === "synthetic" && (
-            <p className="card notice">
-              Weather was unavailable. This analysis uses the synthetic solar
+          {data.cache_status === "stale" && (
+            <p className="notice card">
+              Showing the last completed public plan while the next update is
+              unavailable.
+            </p>
+          )}
+          {analysis.forecast.status === "synthetic" && (
+            <p className="notice card">
+              Weather was unavailable for this plan. It uses a synthetic solar
               curve.
             </p>
           )}
-          <Overview analysis={data.analysis} />
-          <ForecastResult forecast={data.analysis.forecast} />
-          <RiskResult analysis={data.analysis} />
-          <Schedule analysis={data.analysis} />
+          <DaySummary analysis={analysis} capacity={capacity} reference />
+          <div className="today-layout">
+            <DailyActions analysis={analysis} capacity={capacity} reference />
+            <EnergyFlow
+              key={data.generated_at}
+              plan={analysis.plan}
+              capacity={capacity}
+              demand={analysis.forecast.essential_kw.map(
+                (kw, i) => kw + analysis.forecast.fixed_kw[i],
+              )}
+            />
+          </div>
+          <section className="compare-result">
+            <h2>Optimized schedule and baseline</h2>
+            <dl className="review">
+              <div>
+                <dt>Estimated optimized net grid cost</dt>
+                <dd>{money(analysis.plan.net_grid_cost)}</dd>
+              </div>
+              {analysis.comparison.deterministic_baseline_cost !==
+                undefined && (
+                <div>
+                  <dt>Estimated baseline net grid cost</dt>
+                  <dd>
+                    {money(analysis.comparison.deterministic_baseline_cost)}
+                  </dd>
+                </div>
+              )}
+              <div>
+                <dt>Simulated essential-load coverage</dt>
+                <dd>
+                  {percent(analysis.baseline.reliability)} baseline ·{" "}
+                  {percent(analysis.optimized.reliability)} optimized
+                </dd>
+              </div>
+            </dl>
+            <p className="profile-note">
+              {analysis.comparison.deterministic_comparable
+                ? "The cost comparison uses comparable deterministic service and terminal charge."
+                : "The plans differ in service or terminal charge. Read the costs as separate estimates."}
+            </p>
+          </section>
+          <Schedule key={data.generated_at} analysis={analysis} reference />
+          <details>
+            <summary>
+              Forecast, estimated demand and simulated outage risk
+            </summary>
+            <ForecastResult forecast={analysis.forecast} />
+            <RiskResult analysis={analysis} />
+          </details>
           {data.history.length > 0 && (
             <section className="card chart-card plan-results">
-              <h2>Recent simulated results</h2>
+              <h2>Recent public plans</h2>
               <div
                 className="profile-table"
-                role="region"
-                aria-label="Digital Twin history"
                 tabIndex={0}
+                role="region"
+                aria-label="Reference home history"
               >
                 <table>
                   <thead>
                     <tr>
-                      <th>Planning date</th>
-                      <th>Generated (PKT)</th>
+                      <th>Date</th>
                       <th>Forecast</th>
-                      <th>Solar (kWh)</th>
-                      <th>Estimated cost (PKR)</th>
-                      <th>Simulated reliability</th>
+                      <th>Solar</th>
+                      <th>Estimated net cost</th>
+                      <th>Simulated coverage</th>
                     </tr>
                   </thead>
                   <tbody>
                     {data.history.map((row) => (
                       <tr key={row.generated_at}>
                         <th scope="row">{row.analysis_date}</th>
-                        <td>
-                          {new Date(row.generated_at).toLocaleString("en-GB", {
-                            timeZone: "Asia/Karachi",
-                          })}
-                        </td>
                         <td>{row.freshness}</td>
-                        <td>{row.summary.solar_kwh.toFixed(1)}</td>
-                        <td>{row.summary.cost.toFixed(0)}</td>
-                        <td>{(100 * row.summary.reliability).toFixed(1)}%</td>
+                        <td>{energy(row.summary.solar_kwh)}</td>
+                        <td>{money(row.summary.cost)}</td>
+                        <td>{percent(row.summary.reliability)}</td>
                       </tr>
                     ))}
                   </tbody>
@@ -150,6 +155,14 @@ export function Twin() {
               </div>
             </section>
           )}
+          <div className="link-row">
+            <Link className="text-action" href="/reference">
+              Open the technical reference workbench
+            </Link>
+            <Link className="text-action" href="/what-if">
+              Compare equipment in What-If Lab
+            </Link>
+          </div>
         </>
       )}
     </section>

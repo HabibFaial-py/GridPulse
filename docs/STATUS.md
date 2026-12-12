@@ -1,5 +1,40 @@
 # Project status
 
+## Decision-first product redesign
+
+Today presents modeled appliance and outage actions, energy flows by half-hour,
+and the underlying forecast and simulated risk on demand. Energy Plan adds an
+inspectable timeline. Outage Planner combines an immediate constant-load
+estimate with a separate weather-aware dispatch. What-If Lab runs paired
+reference and changed scenarios. Quick setup, the public reference home and
+the calculators work in guest mode.
+
+`POST /api/v1/replan` starts the shared MILP at the next Karachi half-hour.
+The user reports charge for that boundary and can update availability, demand,
+remaining appliance time and activities they have completed. Guests keep the
+latest revision on the device for the current day and configuration. Account
+revisions stay on the current page. Revisions use deterministic dispatch, with
+Monte Carlo results available for the original full-day analysis.
+
+No hosted authentication, Telegram or scheduler configuration was required.
+See the [product brief](../PRODUCT.md) and [design system](../DESIGN.md).
+
+- Ruff lint and formatting passed with 82 backend tests. TypeScript, ESLint,
+  nine frontend tests and the production Next.js build passed.
+- Chrome verified guest setup, live weather analysis, interval inspection,
+  revisions across Today and Energy Plan, device-local history, the public
+  reference home, calculator input, weather-aware outage planning, paired
+  What-If runs and synthetic fallback after a simulated network failure.
+  Mobile navigation was checked at 390 px and 320 px.
+- The local reference analysis for 2026-12-12 used weather-based solar, estimated
+  24.75 kWh of generation and evaluated 500 outage scenarios. Simulated
+  essential-load coverage was 97.8% optimized and 97.0% for the baseline
+  under the illustrative outage assumptions.
+- An Impeccable live scan found nested flow nodes and small labels in the
+  initial render. The diagram was flattened, labels enlarged, and the landing
+  page rescanned. The mobile review also caught duplicate links and a clipped
+  navigation label, which were fixed and verified in Chrome.
+
 ## Session 05 · Energy Copilot and launch preparation
 
 `/copilot` generates today's and tomorrow's plans and previews the same deterministic

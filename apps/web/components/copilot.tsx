@@ -82,11 +82,10 @@ export function Copilot({ mode, days }: { mode: Mode; days: string[] }) {
   }
   return (
     <section className="dashboard product">
-      <h1>Energy Copilot</h1>
+      <h1>Daily notifications</h1>
       <p className="profile-meta">
-        Daily advisory actions based on your saved household and the same
-        analysis used in the dashboard. Battery charge at midnight comes from
-        your configuration.
+        Preview the actions that would go into your daily message. Each plan uses
+        your saved midnight charge estimate.
       </p>
       {!state && !loadError && <p role="status">Loading household…</p>}
       {(loadError || error) && (

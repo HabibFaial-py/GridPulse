@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { dispatchSchema } from "./dispatch-api";
+import { dispatchBodySchema, dispatchSchema } from "./dispatch-api";
 
 const number = z.number();
 const series = z.array(number).length(48);
@@ -60,6 +60,7 @@ export const analysisSchema = z.object({
     profile_kind: z.enum(["live", "adjusted", "synthetic"]),
   }),
   comparison: z.object({
+    deterministic_baseline_cost: number.optional(),
     deterministic_cost_difference: number,
     expected_cost_difference: number,
     deterministic_comparable: z.boolean(),
@@ -98,6 +99,47 @@ export async function fetchForecast(payload: object, signal: AbortSignal) {
 }
 export async function runAnalysis(payload: object, signal: AbortSignal) {
   return analysisSchema.parse(await post("analysis", payload, signal));
+}
+
+const replanSchema = z
+  .object({
+    starts_at: z.iso.datetime({ offset: true }),
+    start_slot: z.number().int().min(1).max(47),
+    plan: dispatchBodySchema.extend({
+      profile_kind: z.enum(["live", "adjusted", "synthetic"]),
+    }),
+    forecast_status: forecastSchema.shape.status,
+    forecast_retrieved_at: forecastSchema.shape.retrieved_at,
+    essential_kw: z.array(number.nonnegative()),
+    fixed_kw: z.array(number.nonnegative()),
+    import_prices: z.array(number.nonnegative()),
+    export_prices: z.array(number.nonnegative()),
+    applied_grid_slots: z.number().int().min(0).max(47),
+  })
+  .refine(
+    ({
+      start_slot: start,
+      plan,
+      essential_kw,
+      fixed_kw,
+      import_prices,
+      export_prices,
+    }) =>
+      [
+        plan.intervals,
+        essential_kw,
+        fixed_kw,
+        import_prices,
+        export_prices,
+      ].every((series) => series.length === 48 - start) &&
+      plan.battery_energy_kwh.length === 49 - start,
+  );
+export type ReplanResult = z.infer<typeof replanSchema>;
+
+export async function runReplan(payload: object) {
+  return replanSchema.parse(
+    await post("replan", payload, AbortSignal.timeout(55_000)),
+  );
 }
 
 export async function previewMessage(analysis: Analysis, created_at: string) {

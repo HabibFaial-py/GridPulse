@@ -82,14 +82,14 @@ export function ForecastResult({ forecast: f }: { forecast: Forecast }) {
         <ProfileChart
           title="Forecast solar power"
           description={f.source + " · half-hour AC power"}
-          color="#9b5d14"
+          color="var(--peak)"
           series="solar"
           points={points}
         />
         <ProfileChart
           title="Estimated fixed demand"
           description="Essential and discretionary loads · excludes scheduled appliances"
-          color="#13735e"
+          color="var(--ink)"
           series="demand"
           points={points}
         />
@@ -194,14 +194,14 @@ export function RiskResult({ analysis: a }: { analysis: Analysis }) {
                 <Area
                   dataKey="range"
                   name="P10–P90 (%)"
-                  fill="#87c4a6"
+                  fill="var(--battery)"
                   stroke="none"
                   isAnimationActive={false}
                 />
                 <Line
                   dataKey="median"
                   name="Median (%)"
-                  stroke="#14614a"
+                  stroke="var(--green)"
                   dot={false}
                   isAnimationActive={false}
                 />

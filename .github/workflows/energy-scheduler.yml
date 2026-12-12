@@ -1,0 +1,32 @@
+name: Energy scheduler
+on:
+  schedule:
+    - cron: '2-57/5 * * * *'
+  workflow_dispatch:
+
+permissions: {}
+concurrency:
+  group: gridpulse-energy-scheduler
+  cancel-in-progress: false
+
+jobs:
+  run:
+    if: vars.GRIDPULSE_AUTOMATION == 'enabled'
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    env:
+      GRIDPULSE_API: ${{ vars.GRIDPULSE_API_URL }}
+      GRIDPULSE_SCHEDULER_KEY: ${{ secrets.SCHEDULER_SECRET }}
+    steps:
+      - name: Process a bounded batch
+        shell: bash
+        run: |
+          if [[ -z "$GRIDPULSE_SCHEDULER_KEY" || "$GRIDPULSE_API" != https://* ]]; then
+            echo 'Set the scheduler secret and the HTTPS API origin before enabling this job.'
+            exit 1
+          fi
+          curl --silent --show-error --fail-with-body --connect-timeout 20 --max-time 210 \
+            --retry 2 --retry-delay 15 --retry-max-time 270 \
+            --max-redirs 0 --request POST \
+            --header "X-GridPulse-Scheduler-Secret: $GRIDPULSE_SCHEDULER_KEY" \
+            "${GRIDPULSE_API%/}/api/v1/internal/scheduler"

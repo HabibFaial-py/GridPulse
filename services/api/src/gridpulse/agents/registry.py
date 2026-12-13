@@ -12,6 +12,9 @@ class Tool:
 
 
 TOOLS = {
+    "get_investment_benchmark": Tool(
+        "Read the published fictional-household benchmark.", "Historical benchmark retrieved"
+    ),
     "get_household": Tool(
         "Inspect selected equipment and charge assumptions.", "Equipment checked"
     ),

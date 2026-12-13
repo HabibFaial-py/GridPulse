@@ -59,6 +59,8 @@ def understand(turn: Turn, previous: Intent | None = None) -> Intent:
             if previous
             else "en"
         )
+    if s.rstrip("?!.") == "show the historical solar benchmark":
+        return Intent(Scenario(), ["benchmark"], None, [], lang, ["get_investment_benchmark"])
     tags = [name for name, pattern in WORDS.items() if re.search(pattern, s)]
     if not tags and "forecast" in s:
         tags.append("weather")

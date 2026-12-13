@@ -111,7 +111,11 @@ def candidate_starts(appliance: FlexibleAppliance) -> list[int]:
 
 
 def optimize_dispatch(
-    household: PlanningHousehold, policy: DispatchPolicy | None = None, *, start_slot: int = 0
+    household: PlanningHousehold,
+    policy: DispatchPolicy | None = None,
+    *,
+    start_slot: int = 0,
+    time_limit: float = 15,
 ) -> DispatchPlan:
     """Compute a full-day or remaining-day plan starting at a half-hour boundary."""
     if not 0 <= start_slot < SLOTS:
@@ -131,6 +135,10 @@ def optimize_dispatch(
     connection = np.array(
         [policy.grid_limit_kw if slot.grid_available else 0 for slot in intervals]
     )
+    inverter_available = np.array(
+        [slot.grid_available or policy.allow_islanded_supply for slot in intervals]
+    )
+    pv *= inverter_available
     for profile in (pv, essential, other, connection):
         profile[:start_slot] = 0
     flexible_kw = sum(a.power_kw for a in household.household.flexible_appliances)
@@ -152,7 +160,7 @@ def optimize_dispatch(
     pv_load = model.variables(pv)
     pv_charge = model.variables(pv, 0.02 * HALF_HOUR)
     grid_charge = model.variables(grid * policy.allow_grid_charging, 0.02 * HALF_HOUR)
-    discharge = model.variables(battery.max_discharge_kw, 0.02 * HALF_HOUR)
+    discharge = model.variables(battery.max_discharge_kw * inverter_available, 0.02 * HALF_HOUR)
     curtail = model.variables(pv, 0.001 * HALF_HOUR)
     energy = model.variables(battery.max_soc * battery.capacity_kwh, count=SLOTS + 1)
     shortfall = model.variables(policy.reserve_soc * battery.capacity_kwh, 2.0 * HALF_HOUR)
@@ -237,7 +245,7 @@ def optimize_dispatch(
         model.row(balance, demand, demand)
 
     # Lexicographic service priorities keep tariff incentives from inducing load shedding.
-    deadline = monotonic() + 15
+    deadline = monotonic() + time_limit
     for unmet in (shed_essential, shed_other):
         objective = np.zeros(len(model.cost))
         objective[unmet] = HALF_HOUR

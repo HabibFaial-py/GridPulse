@@ -33,6 +33,7 @@ next-env.d.ts
 # Local data and tooling
 data/generated/
 data/raw/
+.history/
 ml/raw/
 ml/precon/
 ml/karachi/

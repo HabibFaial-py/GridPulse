@@ -11,6 +11,7 @@ from gridpulse.agents.registry import TOOLS
 from gridpulse.agents.science import Science, alternatives
 from gridpulse.forecasting.weather import KARACHI
 from gridpulse.repositories.supabase import CloudError
+from gridpulse.simulation.benchmark import public_operating_comparison
 from gridpulse.simulation.reference import create_reference_household
 
 
@@ -62,6 +63,11 @@ def compare_rows(rows):
 
 async def dispatch(name, science, intent, account, results):
     s = intent.scenario
+    if name == "get_investment_benchmark":
+        try:
+            return public_operating_comparison()
+        except (OSError, ValueError):
+            raise CloudError(503, "Historical benchmark unavailable.") from None
     if name == "get_household":
         config = science.config
         ref = create_reference_household()
@@ -105,6 +111,8 @@ def explanation(results, lang, explain=False):
     def say(en, roman, ur):
         return {"en": en, "roman": roman, "ur": ur}[lang]
 
+    if "get_investment_benchmark" in results:
+        return "Compare grid expenditure and essential service for the same reference equipment."
     if comparison := results.get("compare_scenarios"):
         winners = ", ".join(comparison["lowest"])
         if not winners:
@@ -193,6 +201,10 @@ def explanation(results, lang, explain=False):
 async def investigate(state, turn, config, account, previous, disconnected, progress):
     settings = state.settings
     intent = understand(turn, previous)
+    if "get_investment_benchmark" in intent.calls and (turn.gemini or turn.installation_id):
+        raise CloudError(
+            403, "Choose local tool selection and the reference home for this benchmark."
+        )
     if "get_analysis_history" in intent.calls and not turn.installation_id:
         raise CloudError(403, "History requires a signed-in home in local mode.")
     if "replan_energy" in intent.calls and turn.charge is None:

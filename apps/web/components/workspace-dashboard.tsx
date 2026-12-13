@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
@@ -172,7 +172,7 @@ export function WorkspaceDashboard({
     <section className="dashboard product">
       <div className="copilot-heading">
         <h1>{heading}</h1>
-        <Link className="secondary-action" href={view === "schedule" ? "/energy-copilot?topic=plan" : "/energy-copilot"}>Ask Copilot</Link>
+        <Link className="secondary-action" href={view === "schedule" ? "/energy-copilot?topic=plan" : "/energy-copilot"}>Ask AI Copilot</Link>
       </div>
       <p className="profile-meta">
         {home

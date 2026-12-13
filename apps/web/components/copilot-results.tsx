@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { useState } from "react";
 
 type Forecast = {
@@ -60,6 +61,11 @@ export type ResponseData = {
   expires_at: string;
   reference: boolean;
   results: {
+    get_investment_benchmark?: {
+      start: string;
+      end: string;
+      strategies: { strategy: string; grid_cost_pkr: number; essential_coverage: number | null }[];
+    };
     get_household?: System;
     get_weather_forecast?: Source & {
       solar_kwh: number;
@@ -250,6 +256,7 @@ export function Results({ data }: { data: ResponseData }) {
     c = r.compare_scenarios;
   const row = r.optimize_energy_plan || r.replan_energy;
   const previous = r.get_analysis_history?.history;
+  const benchmark = r.get_investment_benchmark;
   return (
     <>
       <p className="agent-note">
@@ -267,6 +274,13 @@ export function Results({ data }: { data: ResponseData }) {
       >
         {data.answer}
       </h2>
+      {benchmark && <section>
+        <p>{benchmark.start} to {benchmark.end} · retrospective estimate for the reference system.</p>
+        <ul>{benchmark.strategies.map((entry) => <li key={entry.strategy}>
+          {entry.strategy} · PKR {n(entry.grid_cost_pkr)} · {entry.essential_coverage == null ? "No modeled outage" : n(entry.essential_coverage * 100) + "% essential energy served"}
+        </li>)}</ul>
+        <Link href="/historical-performance">See benchmark assumptions</Link>
+      </section>}
       {h && (
         <p>
           {h.capacity_kwh} kWh battery at {n(h.charge_pct)}% at midnight ·{" "}

@@ -171,12 +171,16 @@ async def get_weather(provider, request, day, solar):
     )
 
 
-def build_day(request: AnalysisInput, day, weather, status, *, original_load=None):
+def build_day(
+    request: AnalysisInput, day, weather, status, *, original_load=None, preset_solar=None
+):
     ref = create_reference_household()
     solar = request.solar or ref.solar
     midnight = datetime.combine(day, time.min, KARACHI)
     weather_info = None
-    if weather is not None:
+    if preset_solar is not None:
+        pv = preset_solar
+    elif weather is not None:
         pv, weather_info = physical_profile(weather, request.latitude, request.longitude, solar)
     elif request.solar is None:
         pv = np.array([s.solar_generation_kw for s in ref.intervals])

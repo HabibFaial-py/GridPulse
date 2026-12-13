@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import {
   billFields,
   billSchema,
@@ -12,13 +12,34 @@ import type { Household } from "../../lib/workspace";
 import { ReviewField } from "./fields";
 import type { ReviewProps } from "./scanner";
 
-const mainKeys: BillKey[] = [
-  "billing_month",
-  "total_units",
-  "total_payable",
-  "period_start",
-  "period_end",
-  "due_date",
+const mainKeys = ["billing_month", "total_units", "total_payable"] as const;
+const detailGroups: { title: string; keys: BillKey[] }[] = [
+  { title: "Billing dates", keys: ["period_start", "period_end", "due_date"] },
+  {
+    title: "Meter readings and tariff",
+    keys: [
+      "peak_units",
+      "off_peak_units",
+      "import_units",
+      "export_units",
+      "previous_reading",
+      "current_reading",
+      "multiplier",
+      "tariff_category",
+      "sanctioned_kw",
+    ],
+  },
+  {
+    title: "Charge breakdown",
+    keys: [
+      "energy_charges",
+      "fixed_charges",
+      "taxes",
+      "surcharges",
+      "fuel_adjustment",
+      "arrears",
+    ],
+  },
 ];
 type HistoryRow = {
   month: string;
@@ -47,6 +68,7 @@ export function BillReview({
   );
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const details = useRef<Record<string, HTMLDetailsElement | null>>({});
   const normalizedHistory = history.map((row) => ({
     month: row.month,
     units: row.units.trim() ? Number(row.units) : NaN,
@@ -79,9 +101,20 @@ export function BillReview({
     const parsed = billSchema.safeParse(draft);
     if (!parsed.success) {
       const issue = parsed.error.issues[0];
-      const key = issue.path[0] as BillKey;
+      const key = issue.path[0];
+      const groupName =
+        key === "printed_history"
+          ? "history"
+          : detailGroups.find(({ keys }) =>
+              keys.some((fieldKey) => fieldKey === key),
+            )?.title;
+      const group = groupName && details.current[groupName];
+      if (group) {
+        group.open = true;
+        group.querySelector("summary")?.focus();
+      }
       setError(
-        (billFields[key]?.[0] ?? "Printed history or bill details") +
+        (billFields[key as BillKey]?.[0] ?? "Printed history or bill details") +
           " · " +
           issue.message,
       );
@@ -127,21 +160,27 @@ export function BillReview({
         )}
         {mainKeys.map(field)}
       </div>
+      {detailGroups.map(({ title, keys }) => {
+        const filled = keys.filter((key) => values[key]?.trim()).length;
+        return (
+          <details
+            key={title}
+            ref={(node) => {
+              details.current[title] = node;
+            }}
+          >
+            <summary>
+              {title}{filled > 0 && ` (${filled} filled)`}
+            </summary>
+            <div className="scan-fields">{keys.map(field)}</div>
+          </details>
+        );
+      })}
       <details
-        open={
-          Object.keys(result.fields).some(
-            (key) => key in billFields && !mainKeys.includes(key as BillKey),
-          ) || undefined
-        }
+        ref={(node) => {
+          details.current.history = node;
+        }}
       >
-        <summary>Meter, tariff and charge details</summary>
-        <div className="scan-fields">
-          {(Object.keys(billFields) as BillKey[])
-            .filter((key) => !mainKeys.includes(key))
-            .map(field)}
-        </div>
-      </details>
-      <details open={history.length > 0 || undefined}>
         <summary>Usage history printed on the bill ({history.length})</summary>
         {history.map((row, index) => (
           <div className="scan-history-row" key={index}>

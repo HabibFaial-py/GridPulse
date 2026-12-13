@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
@@ -12,12 +12,13 @@ const primary: Destination[] = [
   ["/household", "My Home", "grid"],
 ];
 const advanced: Destination[] = [
+  ["/investment", "Solar Investment Planner", "sun"],
   ["/bills", "Electricity bills", "grid"],
-  ["/energy-copilot", "Energy Copilot", "plan"],
+  ["/energy-copilot", "AI Copilot", "plan"],
   ["/what-if", "What-If Lab", "sliders"],
   ["/risk", "Outage risk analysis", "battery"],
   ["/history", "Plan history", "history"],
-  ["/copilot", "Email previews", "bell"],
+  ["/copilot", "Daily Briefing", "bell"],
   ["/settings", "Settings", "settings"],
   ["/account", "Account", "home"],
   ["/twin", "Reference home", "sun"],

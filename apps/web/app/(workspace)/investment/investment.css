@@ -1,0 +1,306 @@
+.investment-page {
+  --investment-line: #d4dfd1;
+  --investment-tint: #e9f0e5;
+  display: grid;
+  gap: 1rem;
+}
+.investment-heading {
+  max-width: 52rem;
+  padding: 1rem 0 0.55rem;
+}
+.investment-heading h1 {
+  margin: 0 0 0.55rem;
+}
+.investment-heading p {
+  max-width: 64ch;
+  margin: 0 0 0.8rem;
+}
+.investment-page h2 {
+  margin: 0;
+  scroll-margin-top: 5rem;
+}
+.investment-page :focus-visible {
+  outline: 2px solid #47734c;
+  outline-offset: 3px;
+}
+.investment-steps {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  list-style: none;
+  gap: 0.35rem;
+  margin: 0 0 0.75rem;
+  padding: 0;
+  border-block: 1px solid var(--investment-line);
+}
+.investment-steps li {
+  display: flex;
+}
+.investment-steps button {
+  text-align: left;
+  width: 100%;
+  border: 0;
+  border-bottom: 3px solid transparent;
+  background: none;
+  color: inherit;
+  padding: 0.75rem 0.45rem;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+.investment-steps button:disabled {
+  color: #516656;
+  font-weight: 400;
+  cursor: default;
+}
+.investment-steps li[aria-current] button {
+  color: #1c4528;
+  border-bottom-color: #487950;
+}
+.investment-panel {
+  display: grid;
+  min-width: 0;
+  gap: 1rem;
+  border: 1px solid var(--investment-line);
+  background: white;
+  border-radius: 0.8rem;
+  padding: clamp(1rem, 3vw, 1.55rem);
+  margin: 0;
+}
+.investment-panel > :where(h2, h3, p),
+.investment-subpanel h4 {
+  margin: 0;
+}
+.investment-panel > :where(button, a),
+.investment-subpanel > button {
+  justify-self: start;
+}
+.investment-fields {
+  display: grid;
+  gap: 0.85rem 1.2rem;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.investment-panel label {
+  display: grid;
+  gap: 0.3rem;
+  font-weight: 650;
+  min-width: 0;
+}
+.investment-panel :where(input:not([type="checkbox"]), select) {
+  width: 100%;
+  min-width: 0;
+  padding: 0.55rem 0.65rem;
+  border: 1px solid #aabdad;
+  border-radius: 0.4rem;
+  background: white;
+  color: inherit;
+  font: inherit;
+}
+.investment-panel .investment-check {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.55rem;
+  font-weight: 500;
+}
+.investment-check input {
+  margin-top: 0.3rem;
+}
+.investment-subpanel {
+  display: grid;
+  gap: 0.75rem;
+  border-top: 1px solid var(--investment-line);
+  padding-top: 0.9rem;
+}
+.investment-panel details {
+  border-top: 1px solid var(--investment-line);
+  padding-top: 0.65rem;
+}
+.investment-panel details[open] > summary {
+  margin-bottom: 0.85rem;
+}
+.investment-panel details > summary {
+  cursor: pointer;
+  font-weight: 700;
+}
+.investment-panel details .investment-fields + label {
+  margin-block: 0.75rem;
+}
+.investment-alert {
+  background: #fbf2e3;
+  border: 1px solid #e4c394;
+  border-radius: 0.6rem;
+  padding: 0.75rem 1rem;
+  color: #4c3014;
+}
+.investment-alert p,
+.investment-alert h3 {
+  margin: 0.2rem 0;
+}
+.investment-recommendation {
+  display: grid;
+  gap: 0.5rem;
+  padding: 1rem;
+  border-radius: 0.65rem;
+  background: var(--investment-tint);
+}
+.investment-recommendation :where(h3, p) {
+  margin: 0;
+}
+.investment-metrics {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.75rem;
+  margin-block: 0.5rem;
+}
+.investment-metrics > div {
+  display: grid;
+  gap: 0.2rem;
+  align-content: start;
+}
+.investment-metrics span {
+  font-size: 0.87rem;
+  color: #3e5946;
+}
+.investment-metrics strong {
+  font-size: 1.2rem;
+}
+.investment-table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+  font-size: 0.92rem;
+}
+.investment-table caption {
+  text-align: left;
+  font-weight: 750;
+  padding: 0.4rem 0 0.65rem;
+}
+.investment-table :where(th, td) {
+  padding: 0.55rem 0.65rem;
+  border-bottom: 1px solid var(--investment-line);
+  vertical-align: top;
+}
+.investment-table thead {
+  background: var(--investment-tint);
+}
+.investment-table small {
+  display: block;
+  font-weight: 400;
+  color: #405648;
+  margin-top: 0.25rem;
+  min-width: 8rem;
+}
+.investment-scroll {
+  min-width: 0;
+  overflow-x: auto;
+}
+.investment-case {
+  text-transform: capitalize;
+}
+.investment-bars {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.85rem;
+}
+.investment-bars strong {
+  font-size: 0.89rem;
+}
+.investment-bars meter {
+  width: 100%;
+  height: 0.9rem;
+  accent-color: #487950;
+}
+.investment-report {
+  display: none;
+}
+.investment-benchmark {
+  display: grid;
+  gap: 1rem;
+}
+@media screen and (max-width: 620px) {
+  .investment-steps {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .investment-fields {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .investment-metrics {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .investment-heading {
+    padding-block: 0.55rem;
+  }
+  :is(.investment-detail, .investment-comparison) .investment-table {
+    display: block;
+  }
+  :is(.investment-detail, .investment-comparison) .investment-table caption {
+    display: block;
+  }
+  :is(.investment-detail, .investment-comparison) .investment-table thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  :is(.investment-detail, .investment-comparison) .investment-table :is(tbody, tr) {
+    display: block;
+  }
+  :is(.investment-detail, .investment-comparison) .investment-table tr {
+    padding: 0.55rem 0;
+    border-bottom: 1px solid var(--investment-line);
+  }
+  :is(.investment-detail, .investment-comparison) .investment-table :is(th, td) {
+    display: block;
+    padding: 0.25rem 0;
+    border: 0;
+  }
+  .investment-table td[data-label]::before {
+    content: attr(data-label);
+    display: inline-block;
+    font-weight: 650;
+    margin-right: 0.5rem;
+  }
+}
+@media print {
+  @page {
+    size: A4;
+    margin: 16mm;
+  }
+  body:has(.investment-report) {
+    background: white;
+  }
+  body:has(.investment-report) .app-header,
+  .investment-page:has(.investment-report) > :not(.investment-report) {
+    display: none !important;
+  }
+  .investment-report {
+    display: block;
+    font:
+      10pt/1.45 system-ui,
+      sans-serif;
+    color: #17211e;
+  }
+  .investment-report h1 {
+    font-size: 24pt;
+  }
+  .investment-report h2 {
+    font-size: 14pt;
+    margin-top: 1rem;
+    break-after: avoid;
+  }
+  .investment-report header {
+    border-bottom: 2px solid #487950;
+    padding-bottom: 0.8rem;
+  }
+  .investment-report tr,
+  .investment-report li {
+    break-inside: avoid;
+  }
+  .investment-report .investment-table {
+    font-size: 9pt;
+  }
+  .app-content:has(.investment-report) {
+    max-width: none;
+    padding: 0;
+  }
+}

@@ -322,7 +322,7 @@ export function EnergyCopilot({
   return (
     <section className="dashboard product agent">
       <div className="copilot-heading">
-        <h1>Energy Copilot</h1>
+        <h1>AI Copilot</h1>
         <button className="secondary-action" onClick={reset}>
           Reset conversation
         </button>
@@ -383,7 +383,7 @@ export function EnergyCopilot({
           )}
           {cap && !cap.enabled ? (
             <div className="notice card">
-              <h3>Energy Copilot is switched off</h3>
+              <h3>AI Copilot is switched off</h3>
               <p>
                 Try <Link href="/outage">Backup</Link> or{" "}
                 <Link href="/schedule">My Plan</Link> for household
@@ -459,7 +459,7 @@ export function EnergyCopilot({
                     className="primary-action"
                     disabled={disabled || !message.trim()}
                   >
-                    Ask Copilot <EnergyIcon name="arrow" />
+                    Ask AI Copilot <EnergyIcon name="arrow" />
                   </button>
                 </div>
               </form>
@@ -475,6 +475,13 @@ export function EnergyCopilot({
             </p>
             <Link href="/bills">View electricity bills</Link>
             <Link href="/household">Scan equipment in My Home</Link>
+            <Link href="/investment">Open Solar Investment Planner</Link>
+            {!home && !gemini && cap?.enabled && (
+              <button type="button" className="text-action" disabled={busy}
+                onClick={() => ask("Show the historical solar benchmark")}>
+                Show the historical solar benchmark
+              </button>
+            )}
           </section>
           <h2>{home ? selected?.name : "Reference home"}</h2>
           {!home && (

@@ -1,5 +1,69 @@
 # Project status
 
+## V2.4 · Historical simulation and solar investment
+
+- Added the Solar Investment Planner, Historical Performance, print-to-PDF
+  feasibility reports and a public, local-only Copilot benchmark tool. The
+  planner uses up to four quotes and an existing-system reference, modeled
+  islanded supply, budget and service limits, nominal cash flows, battery
+  fade and replacement, and three sensitivity cases. See the
+  [methodology](HISTORICAL_INVESTMENT.md).
+- Acquired 2024 Karachi ERA5, April–May 2019 ERA5 and June 14–16, 2026 ERA5
+  plus three individually initialized ECMWF IFS runs. These caches are
+  ignored by Git. The 2024 irradiation check preserved all 8,784 hourly
+  GTI values to within 2.3 × 10⁻¹³ Wh/m² after half-hour allocation.
+- The local research CLI simulated 366 consecutive days per strategy across
+  five strategies in 76.109 s and 143.6 MiB peak RSS. The weighted 12-day
+  comparison took 1.875 s and 138.7 MiB. Weighted rule-based expenditure was
+  15.82% above the detailed year and PV generation was 6.82% below. Forecast
+  replay ran three days using individually archived runs and a conservative
+  dissemination allowance. Five measured PRECON days were evaluated in
+  a separate constructed scenario.
+- The browser's three-quote example took 4.906–8.422 s across two verified
+  runs. The API process peaked at 148.5 MiB. The illustrative 5 kWp / 5 kWh option met two hours of
+  backup at PKR 900,000 upfront, PKR 125,136 estimated first-year savings,
+  and an 8.0-year central simple payback. The 10 kWh quote had higher
+  discounted lifetime cost despite greater modeled first-year savings.
+  Chrome verified 1365-pixel and 390-pixel layouts, the historical page and
+  the [generated PDF](v24-feasibility-example.pdf). A missing archive required
+  explicit selection of synthetic weather before continuing.
+- Ruff and 109 API tests passed, with one existing Starlette warning.
+  Web typecheck, lint, 18 tests and production build passed. A Python wheel
+  included the PRECON profile and public benchmark. The archive is optional
+  on a hosted runtime, which can still show published benchmarks and use
+  explicitly illustrative inputs. Hosted latency and the deferred V2.7
+  production configuration were outside this verification.
+
+## V2.3.5 · Activation and stabilization
+
+- Local API enables public-reference AI Copilot with private context disabled.
+  Live local HTTP turns completed PRECON demand estimation, MILP dispatch and
+  plan proposal in 132 ms and 123 ms. A separate outage follow-up raised
+  initial charge to 80% and reduced simulated unmet demand from 5.148 to
+  4.198 kWh. Gemini requests and private household
+  requests returned 403, and an invalid replan returned 422. The Gemini key
+  and evaluator allowlist are missing. Provider availability and hosted quota
+  enforcement still need a live evaluation.
+- The workspace calls `/energy-copilot` AI Copilot and `/copilot` Daily
+  Briefing. Bill review groups optional dates, meter and tariff details,
+  charges and printed history. Validation opens the relevant group.
+  Chrome at 390 and 1365 pixels verified PDF text and scanned PDF extraction
+  across the two sizes. The mobile check corrected a date error, confirmed
+  a changed usage value and reloaded the saved guest record.
+  The public [LONGi Hi-MO 6 multi-model datasheet](https://static.longi.com/Hi_MO_6_Explorer_LR_5_72_HTH_560_585_M_V03_UT_b3ca936148.pdf#page=2)
+  opened in the scanner, but no panel fields were populated. Manual entry
+  remains available for this table layout.
+- The bill migration applied in disposable PGlite. Owner insert, read, edit
+  and delete passed under the authenticated SQL role. A second simulated
+  identity could neither read nor change that bill. Hosted Supabase Auth and a
+  remote migration dry run remain pending. No staging project or authorized
+  staging test accounts were configured.
+- Focused API pytest checks passed (11 tests), as did web typecheck, lint,
+  SmartScan tests (6) and `npm.cmd run build`. `uv build --wheel` confirmed
+  that the 2,333-byte PRECON median estimate ships in the Python package.
+  A local `docker build` on the Render Dockerfile stopped when Docker's
+  filesystem turned read-only during SciPy extraction.
+
 ## V2.3 · SmartScan and electricity bills · 13 December 2026
 
 [SmartScan](SMARTSCAN.md) reads documents with PDF.js 6.5.438 and

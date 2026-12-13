@@ -1,7 +1,7 @@
-# Energy Copilot
+# AI Copilot
 
 The workspace at `/energy-copilot` uses the existing planner and replay engine.
-The earlier `/copilot` daily email preview and scheduled jobs remain independent.
+Daily Briefing (`/copilot`) provides the daily email preview and scheduled jobs.
 
 ## Processing a turn
 

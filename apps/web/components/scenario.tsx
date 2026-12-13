@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 
 import Link from "next/link";
 import { useRef, useState, type FormEvent } from "react";
@@ -69,7 +69,7 @@ export function Scenario({ mode }: { mode: Mode }) {
     <section className="dashboard product">
       <div className="copilot-heading">
         <h1>What-If Lab</h1>
-        <Link className="secondary-action" href="/energy-copilot?topic=compare">Compare with Copilot</Link>
+        <Link className="secondary-action" href="/energy-copilot?topic=compare">Compare with AI Copilot</Link>
       </div>
       <p className="profile-meta">
         Test a change before you make it. Compare modeled costs, backup and

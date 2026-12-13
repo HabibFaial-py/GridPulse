@@ -63,7 +63,7 @@ export function NotificationSettings({
         <p className="profile-note">
           Sign in with a verified email address to receive daily plans.{" "}
           <Link className="text-action" href="/copilot">
-            Preview an email from your analysis
+            Preview an email in Daily Briefing
           </Link>
           .
         </p>
@@ -255,7 +255,7 @@ function EmailControls({
       </form>
       <div className="link-row">
         <Link href="/copilot" className="secondary-action">
-          Preview an email
+          Open Daily Briefing
         </Link>
         {canTest && (
           <button

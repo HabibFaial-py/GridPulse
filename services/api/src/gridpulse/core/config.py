@@ -2,6 +2,7 @@
 
 import json
 import re
+from pathlib import Path
 from typing import Annotated, Literal
 from urllib.parse import urlsplit
 
@@ -20,6 +21,7 @@ class Settings(BaseSettings):
     )
     log_level: Literal["DEBUG", "INFO", "WARNING", "ERROR"] = "INFO"
     weather_cache_seconds: int = Field(default=1800, ge=60, le=21600)
+    history_cache: Path = Path(".history")
     analysis_concurrency: int = Field(default=2, ge=1, le=4)
     supabase_url: str = Field(default="", validation_alias="SUPABASE_URL")
     supabase_publishable_key: str = Field(default="", validation_alias="SUPABASE_PUBLISHABLE_KEY")

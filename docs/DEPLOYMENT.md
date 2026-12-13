@@ -1,5 +1,24 @@
 # Local startup and deployment
 
+## Solar Investment Planner
+
+The web application uses the existing public API origin. The API ships the
+computed public benchmark with its Python package. Investment requests share
+the existing analysis semaphore. Keep one analysis slot on constrained hosting.
+The planner uses at most four quotes, three sensitivity cases, and four
+weighted periods of three days with physically constrained rule-based dispatch.
+The web request deadline is 24 seconds. Full-year MILP and forecast acquisition
+are offline commands.
+
+Set `GRIDPULSE_HISTORY_CACHE` to an operator-provisioned directory containing
+`karachi-era5-2024-01-01-2024-12-31.json` to enable the ERA5 option on the API.
+The application does not fetch raw archives during consumer requests. If an
+ephemeral free-host filesystem does not have the cache, the UI offers explicitly
+illustrative solar while the computed historical benchmark stays available.
+Review archive-use terms and attribution before any public rollout. No
+Supabase migration, new web variable or Gemini credential is needed for
+deterministic analysis. [Reproduction and assumptions](HISTORICAL_INVESTMENT.md).
+
 SmartScan needs no new credentials. Web builds must run the npm build script
 to prepare same-origin worker assets. Apply the forward electricity-bill
 migration to staging before verifying account storage. Guest bill storage
@@ -8,7 +27,7 @@ uses the browser. See [SmartScan release checks](SMARTSCAN.md#release-checks).
 Follow the [launch runbook](LAUNCH_RUNBOOK.md) for Supabase, GitHub Actions,
 Render and Vercel configuration. Local guest planning works with all cloud settings empty.
 
-## Optional Energy Copilot
+## Optional AI Copilot
 
 Keep the API disabled until deliberately configured. The frontend needs no
 new environment variables. Use one FastAPI worker for the bounded in-memory

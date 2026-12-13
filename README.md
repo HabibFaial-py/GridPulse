@@ -51,6 +51,19 @@ The dashboard also solves a 24-hour advisory dispatch using SciPy MILP and HiGHS
 
 The repository contains two independently runnable applications. Next.js fetches and validates JSON in the browser. FastAPI validates the fixture against strict Pydantic domain models and publishes the contract in OpenAPI. See [Architecture](docs/ARCHITECTURE.md) and [current status](docs/STATUS.md).
 
+## Solar Investment Planner
+
+Open `/investment` in the workspace to compare solar and battery quotes
+against a household budget and backup target. The planner uses bounded
+seasonal dispatch, user-entered costs and tariff assumptions, and prints a PDF
+feasibility report from the computed results. `/historical-performance` shows
+the full-year and archived-forecast reference experiments.
+
+Prefetch 2024 Karachi weather from `services/api` with
+`uv run --locked python -m gridpulse.simulation.research fetch 2024-01-01 2024-12-31`.
+The archive stays in the ignored `.history` cache. See the
+[historical simulation and financial methodology](docs/HISTORICAL_INVESTMENT.md).
+
 ## Start locally on Windows
 
 On Today, select a planning day and choose **Run a new analysis**. Use **Adjust

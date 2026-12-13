@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 
 import Link from "next/link";
 import { useId, useRef, useState, type FormEvent } from "react";
@@ -45,7 +45,7 @@ export function OutagePlanner({
           ? "Home energy calculators"
           : "How long will my battery last?"}
       </h1>
-      {!calculator && <Link className="secondary-action" href="/energy-copilot?topic=backup">Ask Copilot about backup</Link>}
+      {!calculator && <Link className="secondary-action" href="/energy-copilot?topic=backup">Ask AI Copilot about backup</Link>}
       </div>
       <p className="profile-meta">
         Check how long your battery might cover the appliances you need and see

@@ -142,3 +142,9 @@ Each appliance selects one half-hour-aligned start with its entire uninterrupted
 The solver first minimizes essential unserved energy, then other fixed unserved energy, then net grid cost plus operating preferences while preserving both service optima to numerical tolerance. The illustrative final objective charges 2 currency units per kWh-hour of reserve shortfall, 0.02 per kWh of battery throughput and 0.001 per kWh curtailed. These modeling weights influence dispatch. The displayed net grid cost includes only import charges less export compensation. All prices assume a simple interval energy tariff.
 
 SciPy passes the sparse MILPs to HiGHS. The phases share a 15-second solve budget and request a zero relative optimality gap. The engine checks bounds, integrality and constraint residuals within an absolute numerical tolerance of 1e-6 before returning a plan. [SciPy MILP](https://docs.scipy.org/doc/scipy/reference/generated/scipy.optimize.milp.html).
+
+## Historical dispatch and investment
+
+The V2.4 historical simulation reuses the AC dispatch constraints and carries
+stored energy between consecutive days. Historical input and financial
+assumptions are documented in [Historical simulation and solar investment](HISTORICAL_INVESTMENT.md).

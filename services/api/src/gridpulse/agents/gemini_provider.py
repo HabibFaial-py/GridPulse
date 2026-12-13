@@ -52,7 +52,7 @@ class Gemini:
             )
         functions = []
         for name, tool in TOOLS.items():
-            if name == "get_analysis_history":
+            if name in {"get_analysis_history", "get_investment_benchmark"}:
                 continue
             schema = tool.schema.model_json_schema()
             functions.append(

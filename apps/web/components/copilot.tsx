@@ -86,7 +86,10 @@ export function Copilot({ mode, days }: { mode: Mode; days: string[] }) {
   }
   return (
     <section className="dashboard product">
-      <h1>Daily notifications</h1>
+      <div className="copilot-heading">
+        <h1>Daily notifications</h1>
+        <Link className="secondary-action" href="/energy-copilot">Ask Copilot</Link>
+      </div>
       <p className="profile-meta">
         Preview your daily energy email. Each plan uses your saved midnight
         charge estimate.

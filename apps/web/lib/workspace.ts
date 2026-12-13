@@ -30,6 +30,8 @@ export const defaultConfig = {
     discharge_efficiency: 0.95,
   },
   load: {
+    method: "manual" as "manual" | "smart",
+    monthly_kwh: null as number | null,
     preset: "medium" as "small" | "medium" | "high",
     continuous_kw: null as number | null,
     fridge_kw: null as number | null,

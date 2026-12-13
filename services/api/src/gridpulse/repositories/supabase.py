@@ -79,6 +79,8 @@ class SupabaseRepository:
             ("POST", f"rpc/gp_{rpc}")
             for rpc in (
                 "scheduler_lock",
+                "reserve_copilot",
+                "confirm_copilot",
                 "enqueue_jobs",
                 "claim_job",
                 "begin_email_delivery",

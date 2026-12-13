@@ -20,6 +20,7 @@ import {
 import { useWorkspace } from "../lib/use-workspace";
 import {
   HouseholdFields,
+  DemandChoice,
   Numbers,
   formatWindows,
   parseWindows,
@@ -355,6 +356,14 @@ function Wizard({
               Use the charge you expect at the start of the day you’re planning.
               For the charge on your battery now, use Backup.
             </p>
+            <DemandChoice
+              method={c.load.method}
+              monthly={c.load.monthly_kwh}
+              onMonthly={(monthly_kwh) =>
+                change({ load: { ...c.load, monthly_kwh } })
+              }
+              onChange={(method) => change({ load: { ...c.load, method } })}
+            />
             <section className="setup-part">
               <h2>Appliances to schedule</h2>
               <div className="plan-options">
@@ -541,8 +550,9 @@ function Wizard({
               <div>
                 <dt>Demand and tariff</dt>
                 <dd>
-                  {c.load.preset} estimated load · {c.load.appliances.length}{" "}
-                  flexible appliances ·{" "}
+                  {c.load.method === "smart" ? "Smart" : c.load.preset}{" "}
+                  estimated load · {c.load.appliances.length} flexible
+                  appliances ·{" "}
                   {c.tariff.mode === "flat" ? "Flat rate" : "Time of use"}
                 </dd>
               </div>

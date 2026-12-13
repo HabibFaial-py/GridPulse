@@ -93,6 +93,7 @@ body { --page: #f4f7f2; --line: #dce2d8; }
 .app-more summary { padding: .55rem .48rem; }
 .app-more nav { display: grid; min-width: 12.5rem; padding: .4rem; position: absolute; inset: calc(100% + .25rem) 0 auto auto; background: var(--surface); border: 1px solid var(--line); border-radius: .55rem; }
 .app-content { padding-bottom: 2.25rem; }
+.copilot-heading { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:.75rem; }
 .app-content .dashboard { padding-top: clamp(1.45rem,4vw,2.65rem); }
 .app-content h1 { font-size: clamp(1.95rem,3.5vw,2.87rem); }
 .home-decision { margin-block: 1.1rem; display: grid; grid-template-columns: minmax(0,1.23fr) minmax(0,.87fr); gap: 1.2rem; align-items: stretch; }

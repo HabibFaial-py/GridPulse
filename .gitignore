@@ -32,5 +32,9 @@ next-env.d.ts
 # Local data and tooling
 data/generated/
 data/raw/
+ml/raw/
+ml/precon/
+ml/karachi/
+ml/artifacts/
 .ipynb_checkpoints/
 *.log

@@ -35,6 +35,7 @@ export const config = {
   matcher: [
     "/dashboard/:path*",
     "/copilot",
+    "/energy-copilot",
     "/onboarding",
     "/household",
     "/schedule",

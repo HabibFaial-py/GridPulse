@@ -27,6 +27,7 @@ class ReplanInput(EnergyModel):
 
 
 class ReplanResult(EnergyModel):
+    demand_warning: str | None = None
     starts_at: AwareDatetime
     start_slot: int
     plan: DispatchPlan
@@ -93,7 +94,7 @@ def replan(inputs: ReplanInput, now: datetime, weather, status) -> ReplanResult:
             "load": {**config.load.model_dump(), "appliances": appliances},
         }
     )
-    home, forecast = build_day(revised, midnight.date(), weather, status)
+    home, forecast = build_day(revised, midnight.date(), weather, status, original_load=config.load)
     # A default daily refill target derives from the saved midnight assumption,
     # rather than requiring a mid-day report to become the new end-of-day target.
     policy = revised.policy
@@ -101,6 +102,7 @@ def replan(inputs: ReplanInput, now: datetime, weather, status) -> ReplanResult:
         policy = policy.model_copy(update={"terminal_soc": config.midnight_soc})
     plan = optimize_dispatch(home, policy, start_slot=start)
     return ReplanResult(
+        demand_warning=forecast["demand"]["assumption"] if forecast["demand"]["fallback"] else None,
         starts_at=home.intervals[start].start,
         start_slot=start,
         plan=plan,

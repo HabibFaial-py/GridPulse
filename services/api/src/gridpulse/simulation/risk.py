@@ -73,7 +73,7 @@ def appliance_slots(home, plan):
     return result
 
 
-def replay(home, policy, draws, plan=None):
+def replay(home, policy, draws, plan=None, *, unmet_trace=None):
     """Follow planned battery power where feasible, redispatching with current observations only."""
     started = perf_counter()
     n, horizon = draws.grid.shape
@@ -222,9 +222,12 @@ def replay(home, policy, draws, plan=None):
         energy[:, t + 1] = np.clip(end_energy, floor, ceiling)
         ess_loss = np.maximum(0, essential - served_e)
         shed_e += HALF_HOUR * ess_loss
-        shed_total += HALF_HOUR * (
+        interval_loss = HALF_HOUR * (
             ess_loss + np.maximum(0, fixed - served_f) + scheduled - served_appliances
         )
+        shed_total += interval_loss
+        if unmet_trace is not None:
+            unmet_trace.append(interval_loss.copy())
         price = (
             slot.export_price_per_kwh
             if policy.export_price_per_kwh is None

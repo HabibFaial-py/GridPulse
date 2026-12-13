@@ -170,7 +170,10 @@ export function WorkspaceDashboard({
 
   return (
     <section className="dashboard product">
-      <h1>{heading}</h1>
+      <div className="copilot-heading">
+        <h1>{heading}</h1>
+        <Link className="secondary-action" href={view === "schedule" ? "/energy-copilot?topic=plan" : "/energy-copilot"}>Ask Copilot</Link>
+      </div>
       <p className="profile-meta">
         {home
           ? home.name +
@@ -304,6 +307,16 @@ export function WorkspaceDashboard({
               capacity={home.configuration.battery.capacity_kwh}
             />
           )}
+          {activeRevision?.demand_warning && (
+            <p role="status" className="notice card">
+              {activeRevision.demand_warning}
+            </p>
+          )}
+          {!activeRevision && result?.forecast.demand?.fallback && (
+            <p role="status" className="notice card">
+              {result.forecast.demand.assumption}
+            </p>
+          )}
           {result && view === "dashboard" && !activeRevision && (
             <>
               {result.forecast.status === "stale" && (
@@ -434,6 +447,13 @@ function BackupOutlook({ analysis, now }: { analysis: Analysis; now: number }) {
   return (
     <section className="home-outlook">
       <h2>Backup outlook</h2>
+      {analysis.forecast.demand?.source === "PRECON" && (
+        <p>
+          Smart estimate · About {energy(analysis.forecast.demand.daily_kwh)}{" "}
+          for the day, based on other Pakistani homes. Your usage may differ
+          considerably.
+        </p>
+      )}
       <p className="outlook-status">
         {pendingOutage
           ? "Outage in the plan at " + timeOf(pendingOutage.start)

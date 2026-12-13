@@ -7,9 +7,23 @@ household settings, preferences and up to eight complete runs saved on the
 device. Account mode adds cloud installations and analysis history once Supabase
 is configured.
 
+V2.1 adds an optional **Smart demand estimate** in setup and My Home.
+It uses the typical half-hour pattern of a small PRECON sample. Enter total
+30-day household use to scale the pattern when you know it. Manual demand
+remains the default. The API includes a small JSON profile and needs no
+training libraries. See the [model card and local training commands](docs/ML_MODEL_CARD.md).
+
+V2.2 adds [Energy Copilot](docs/COPILOT.md) at `/energy-copilot`. Set
+`COPILOT_ENABLED=true` in the local API environment to try a fictional Karachi
+home. Select Simulated solar and ask “Compare 5, 10 and 15 kWh batteries with
+one AC”. Follow up with “What if I increase the charge to 80%?”.
+Local mode needs no AI key. Gemini is restricted to eligible professional
+evaluators. See [deployment and privacy](docs/DEPLOYMENT.md).
+
 | Product surface | Routes |
 | --- | --- |
 | Public | `/`, `/twin`, `/calculator`, `/reference` |
+| Energy Copilot | `/energy-copilot` · reference scenarios and optional account calculations |
 | Planning | `/onboarding`, `/dashboard` (Today), `/schedule` (Energy Plan), `/outage` (Outage Planner), `/what-if` (What-If Lab), `/risk` |
 | Daily Copilot | `/copilot` · today and tomorrow plans with email previews |
 | Saved data and settings | `/history`, `/household`, `/settings` |

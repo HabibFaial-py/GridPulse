@@ -1,5 +1,46 @@
 # Project status
 
+## V2.2 · Energy Copilot · 13 December 2026
+
+Implemented the [nine-tool agent](COPILOT.md) on `v2/demand-intelligence`.
+The existing V2.1 work remains in the working tree. The new workspace is
+`/energy-copilot`. Daily notifications still use `/copilot`. Both Copilot
+activation and private local context default off. No deployment or hosted
+database changes were made.
+
+- Python 3.12.16, service-local uv environment. `uv run --locked pytest -q --tb=short`
+  passed 104 tests with one Starlette TestClient deprecation warning.
+  `ruff check src tests` and `ruff format --check src tests` passed (57 files).
+- In `apps/web`, `npm.cmd run typecheck`, `npm.cmd run lint`, `npm.cmd test`
+  (12 tests) and `npm.cmd run build` passed. Chrome at 1340 and 390 pixels
+  verified scenario selection, reset, a Roman Urdu follow-up and a replan
+  excluding a completed washer. [Desktop](screenshots/copilot-desktop.png),
+  [comparison](screenshots/copilot-comparison.png), [mobile](screenshots/copilot-mobile.png)
+  and [plan review](screenshots/copilot-plan.png).
+- Single local samples with synthetic solar took 19 ms for an essentials-only
+  outage, 88 ms for demand plus dispatch and proposal, and 126 ms for a
+  three-battery comparison. A live Open-Meteo, PRECON and MILP turn for
+  Karachi on 14 December took 858 ms. These measurements exclude Gemini.
+- A mock provider and the locked Google SDK with intercepted HTTP verified
+  tool rounds, signature and call ID preservation, restricted input and no
+  retry on 429. No live Gemini requests were made. Local PostgreSQL checks
+  covered migration, quotas, RLS and idempotent confirmation. Hosted auth,
+  RLS and Gemini eligibility, access and latency still need staging verification.
+  See [launch evidence](LAUNCH_RUNBOOK.md).
+
+## V2.1 · Demand estimates
+
+The development branch includes isolated Python training, 31 PRECON homes,
+six private Karachi research homes and an opt-in 48-slot demand estimate.
+The PRECON median profile achieved lower held-out MAE than the fitted
+regressions. See [evaluation and limitations](ML_MODEL_CARD.md).
+
+Local checks passed for the locked training pipeline, repeat export, 97 backend
+tests, 12 web tests, lint, TypeScript and the Next.js production build. A
+mobile Chrome guest session used a live solar forecast, a 600 kWh monthly
+input, two appliances and 500 simulated scenarios. Its 20 kWh plan survived
+a reload. Hosted account sign-in and cloud persistence require separate verification.
+
 ## Render CORS configuration
 
 `GRIDPULSE_CORS_ORIGINS` accepts a single URL, comma-separated URLs or a JSON

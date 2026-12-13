@@ -33,6 +33,22 @@ export function ForecastResult({ forecast: f }: { forecast: Forecast }) {
   return (
     <section className="plan-results">
       <h2>Solar and household forecast</h2>
+      {f.demand?.source === "PRECON" && (
+        <details>
+          <summary>How we estimated household use</summary>
+          <p>
+            Typical demand peaks around{" "}
+            {label(f.demand.kw.indexOf(f.demand.peak_kw))} at{" "}
+            {f.demand.peak_kw.toFixed(2)} kW before shifting appliances.
+          </p>
+          <p>{f.demand.assumption}</p>
+          <p className="profile-note">
+            {f.demand.source} · {f.demand.version} ·{" "}
+            {f.demand.model?.replaceAll("_", " ")} · Weather affects the solar
+            forecast only.
+          </p>
+        </details>
+      )}
       <p className="profile-meta">
         {f.valid_from.slice(0, 10)} · Asia/Karachi · {f.mode} input · {f.source}{" "}
         ({f.status})

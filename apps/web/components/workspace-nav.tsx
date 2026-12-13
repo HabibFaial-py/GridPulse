@@ -12,6 +12,7 @@ const primary: Destination[] = [
   ["/household", "My Home", "grid"],
 ];
 const advanced: Destination[] = [
+  ["/energy-copilot", "Energy Copilot", "plan"],
   ["/what-if", "What-If Lab", "sliders"],
   ["/risk", "Outage risk analysis", "battery"],
   ["/history", "Plan history", "history"],

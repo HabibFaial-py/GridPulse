@@ -93,6 +93,26 @@ policies, illustrative model and seed.
 
 June 15, 2025 uses a 6 kW DC array, 5 kW AC inverter, 15% effective loss and 10 kWh battery. The initial SoC is 60%, the allowed range is 20–100% and each illustrative battery efficiency is 95%. A clipped sinusoidal curve sampled at interval midpoints produces daytime solar and zero solar outside 06:00–19:00. Essential demand varies above a 0.25 kW base. Smooth morning, afternoon and evening peaks generate other fixed demand. Grid availability is a synthetic schedule; the fixed demand chart excludes flexible appliances and does not reflect served load.
 
+## Copilot scenarios
+
+The fictional Karachi example uses the planner's 6 kWp solar, 5 kW inverter,
+10 kWh battery, PRECON population profile and two flexible loads. The washer
+needs one hour between 09:00 and 16:00. The pump needs half an hour between
+11:00 and 15:00. The window comparison explicitly substitutes 06:00–12:00 and
+18:00–24:00 for the first appliance. Cloud sensitivity scales the base solar
+profile to 45%. It is a hypothetical stress test, independent of cloud observations.
+
+Backup defaults to tomorrow at 19:00 for four hours and an assumed 60% charge
+at outage onset, clipped to physical limits. It excludes flexible cycles and
+the normal nonessential profile. Added ACs and fans draw constant illustrative
+loads of 1.4 and 0.075 kW each. The replay isolates the outage and joins the
+next day's forecast when needed. Runtime counts uninterrupted complete
+half-hours before the first shortfall, capped at the outage duration. Unmet
+kWh covers the whole window. A separate 100-draw simulation uses the same
+seed and perturbation process per option. Its success measure requires all
+modeled loads to be served. It differs from daily essential-load reliability.
+Replanning requires a newly reported charge for the next boundary.
+
 ## Day-ahead dispatch
 
 For interval duration `Δt` in hours, AC-side charge and discharge powers `P_charge` and `P_discharge`, and fractional efficiencies, the stored battery energy update is

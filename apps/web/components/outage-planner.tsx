@@ -39,11 +39,14 @@ export function OutagePlanner({
     ) ?? state?.homes[0];
   return (
     <section className="dashboard product">
+      <div className="copilot-heading">
       <h1>
         {calculator
           ? "Home energy calculators"
           : "How long will my battery last?"}
       </h1>
+      {!calculator && <Link className="secondary-action" href="/energy-copilot?topic=backup">Ask Copilot about backup</Link>}
+      </div>
       <p className="profile-meta">
         Check how long your battery might cover the appliances you need and see
         what changes when you adjust the load.
@@ -230,6 +233,7 @@ function OutageInputs({
           midnight_soc: start / 100,
           load: {
             ...configuration.load,
+            method: "manual",
             continuous_kw: load,
             fridge_kw: 0,
             other_essential_kw: 0,

@@ -10,6 +10,7 @@ from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
 
+from gridpulse.api import agent
 from gridpulse.api.accounts import router as account_router
 from gridpulse.api.analysis import router as analysis_router
 from gridpulse.api.automation import router as automation_router
@@ -46,6 +47,8 @@ def create_app(settings: Settings | None = None) -> CORSMiddleware:
     app.include_router(analysis_router)
     app.include_router(automation_router)
     app.include_router(account_router)
+    app.include_router(agent.router)
+    agent.initialize(app, settings)
     app.include_router(twin_router)
     app.state.cloud = SupabaseRepository(settings)
     app.state.brevo = BrevoClient(

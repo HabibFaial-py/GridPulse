@@ -18,6 +18,7 @@ import {
   type Saved,
 } from "../lib/workspace";
 import { useWorkspace } from "../lib/use-workspace";
+import { SetupScan } from "./smartscan/setup-scan";
 import {
   HouseholdFields,
   DemandChoice,
@@ -277,9 +278,18 @@ function Wizard({
       },
     });
   }
+  const smartScan = (
+    <SetupScan
+      configuration={c}
+      mode={mode}
+      installation={home?.id}
+      apply={change}
+    />
+  );
   if (quick)
     return (
       <div className="setup-compact">
+        {smartScan}
         <form className="card plan-form" onSubmit={advance}>
           <fieldset disabled={busy}>
             <legend>Solar and battery</legend>
@@ -512,6 +522,7 @@ function Wizard({
     );
   return (
     <>
+      {smartScan}
       <ol className="steps" aria-label="Onboarding progress">
         {stages.map((name, i) => (
           <li key={name} aria-current={i === step ? "step" : undefined}>

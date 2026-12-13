@@ -20,10 +20,16 @@ one AC”. Follow up with “What if I increase the charge to 80%?”.
 Local mode needs no AI key. Gemini is restricted to eligible professional
 evaluators. See [deployment and privacy](docs/DEPLOYMENT.md).
 
+V2.3 adds [SmartScan](docs/SMARTSCAN.md) to My Home and onboarding, and
+electricity bill history at `/bills`. Document recognition runs in the
+browser. Review and confirm any value before it reaches household setup
+or bill history.
+
 | Product surface | Routes |
 | --- | --- |
 | Public | `/`, `/twin`, `/calculator`, `/reference` |
 | Energy Copilot | `/energy-copilot` · reference scenarios and optional account calculations |
+| Electricity bills | `/bills` · SmartScan, monthly trends and saved billing records |
 | Planning | `/onboarding`, `/dashboard` (Today), `/schedule` (Energy Plan), `/outage` (Outage Planner), `/what-if` (What-If Lab), `/risk` |
 | Daily Copilot | `/copilot` · today and tomorrow plans with email previews |
 | Saved data and settings | `/history`, `/household`, `/settings` |

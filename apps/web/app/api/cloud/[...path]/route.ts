@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { supabaseServer } from "../../../../lib/supabase-server";
 
 const paths =
-  /^(?:copilot\/(?:capabilities|turns|(?:plans|progress)\/[0-9a-f-]{36}|proposals\/[0-9a-f-]{36}(?:\/confirm)?)|preferences|notifications(?:\/test)?|delete|installations(?:\/[0-9a-f-]{36}(?:\/analyses)?)?|analyses(?:\/[0-9a-f-]{36})?)$/;
+  /^(?:bills(?:\/[0-9a-f-]{36})?|copilot\/(?:capabilities|turns|(?:plans|progress)\/[0-9a-f-]{36}|proposals\/[0-9a-f-]{36}(?:\/confirm)?)|preferences|notifications(?:\/test)?|delete|installations(?:\/[0-9a-f-]{36}(?:\/analyses)?)?|analyses(?:\/[0-9a-f-]{36})?)$/;
 const failure = (message: string, status: number) =>
   NextResponse.json({ error: { message } }, { status });
 

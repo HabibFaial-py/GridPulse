@@ -467,6 +467,15 @@ export function EnergyCopilot({
           )}
         </div>
         <aside>
+          <section className="scan-copilot">
+            <h2>SmartScan</h2>
+            <p>
+              Review a bill trend or use scanned ratings to check your backup
+              and plan.
+            </p>
+            <Link href="/bills">View electricity bills</Link>
+            <Link href="/household">Scan equipment in My Home</Link>
+          </section>
           <h2>{home ? selected?.name : "Reference home"}</h2>
           {!home && (
             <p>

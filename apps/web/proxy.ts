@@ -36,6 +36,7 @@ export const config = {
     "/dashboard/:path*",
     "/copilot",
     "/energy-copilot",
+    "/bills",
     "/onboarding",
     "/household",
     "/schedule",

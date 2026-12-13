@@ -93,6 +93,16 @@ policies, illustrative model and seed.
 
 June 15, 2025 uses a 6 kW DC array, 5 kW AC inverter, 15% effective loss and 10 kWh battery. The initial SoC is 60%, the allowed range is 20–100% and each illustrative battery efficiency is 95%. A clipped sinusoidal curve sampled at interval midpoints produces daytime solar and zero solar outside 06:00–19:00. Essential demand varies above a 0.25 kW base. Smooth morning, afternoon and evening peaks generate other fixed demand. Grid availability is a synthetic schedule; the fixed demand chart excludes flexible appliances and does not reflect served load.
 
+## SmartScan inputs
+
+For a user-confirmed whole-home bill, SmartScan scales billed kWh by 30
+divided by elapsed billing days. PRECON uses that number through the existing
+30-day demand input and projects a representative population shape. Grid
+imports for solar or net-metered homes are insufficient to estimate total
+demand. Confirmed panel wattage and quantity give nominal DC capacity. Battery
+volts and ampere-hours can give nominal energy per unit, independent of usable
+energy. SmartScan keeps the optimizer’s existing constraints and tariff assumptions.
+
 ## Copilot scenarios
 
 The fictional Karachi example uses the planner's 6 kWp solar, 5 kW inverter,

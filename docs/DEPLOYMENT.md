@@ -1,5 +1,10 @@
 # Local startup and deployment
 
+SmartScan needs no new credentials. Web builds must run the npm build script
+to prepare same-origin worker assets. Apply the forward electricity-bill
+migration to staging before verifying account storage. Guest bill storage
+uses the browser. See [SmartScan release checks](SMARTSCAN.md#release-checks).
+
 Follow the [launch runbook](LAUNCH_RUNBOOK.md) for Supabase, GitHub Actions,
 Render and Vercel configuration. Local guest planning works with all cloud settings empty.
 

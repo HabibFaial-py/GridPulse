@@ -141,6 +141,7 @@ type CloudAnalysis = {
 };
 export type Mode = "account" | "guest" | "unconfigured";
 export const keys = {
+  bills: "gridpulse.guest.v1.bills",
   house: "gridpulse.guest.v1.household",
   history: "gridpulse.guest.v1.history",
   replan: "gridpulse.guest.v1.remaining-plan",

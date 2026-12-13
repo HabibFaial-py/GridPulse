@@ -21,6 +21,7 @@ dist/
 .uv-cache/
 
 # Web
+apps/web/public/smartscan-assets/
 node_modules/
 .next/
 out/

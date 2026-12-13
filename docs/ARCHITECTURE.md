@@ -1,5 +1,10 @@
 # Architecture
 
+V2.3 adds [SmartScan](SMARTSCAN.md). PDF.js and Tesseract.js run in the
+browser and read same-origin assets. The FastAPI bill API stores typed,
+confirmed records using the authenticated user's Supabase token. Existing
+planning inputs receive only compatible values through the household form.
+
 The API is a modular monolith in `services/api`. The Next.js App Router project in `apps/web` is independently deployable. The public React dashboard makes a browser GET request to FastAPI, validates the wire response with Zod, projects the intervals into chart series and renders them with Recharts. FastAPI allows the configured web origins through CORS.
 
 | Module | Responsibility | Milestone |

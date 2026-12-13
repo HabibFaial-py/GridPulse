@@ -106,6 +106,9 @@ class SupabaseRepository:
                     params=params,
                     json=body,
                 )
+            if response.status_code == 409 and table == "electricity_bills":
+                if response.json().get("code") == "23505":
+                    raise CloudError(409, "A bill already exists for this billing month.")
             if response.status_code in (400, 409, 422):
                 raise CloudError(422, "The database rejected this configuration or relationship.")
             if response.status_code in (401, 403) and token:

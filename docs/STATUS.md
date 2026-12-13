@@ -1,5 +1,44 @@
 # Project status
 
+## V2.3 · SmartScan and electricity bills · 13 December 2026
+
+[SmartScan](SMARTSCAN.md) reads documents with PDF.js 6.5.438 and
+Tesseract.js 7.0.0 in the browser and reviews the values before applying
+them to the setup draft or saving them to bill history. Guest storage,
+account-scoped bill routes, monthly comparisons and the existing PRECON
+calibration path are integrated. Energy Copilot links to the tools.
+
+- `uv run --locked pytest -q --tb=short` passed 105 tests with one
+  Starlette TestClient deprecation warning. Ruff lint and format checks passed.
+- `npm.cmd run typecheck`, `npm.cmd test` (18 tests), `npm.cmd run lint`
+  and `npm.cmd run build` passed. The production build finished with a
+  local Turbopack cache-write warning due to disk space.
+- After moving to `D:\GridPulse-Workspace`, the web and API processes had
+  launch commands referencing the new workspace. HTTP checks returned 200
+  for `/`, `/dashboard`, `/bills`, `/health` and
+  `/api/v1/demo/reference-household`. `POST /api/v1/demo/optimize` returned
+  an optimal synthetic plan. Web typecheck, lint and all 18 tests passed
+  again, as did all 105 API tests and both Ruff checks.
+- Local PGlite applied the bill migration and tested duplicate periods,
+  field constraints, editing and deleting records, cross-account isolation,
+  foreign household rejection and account deletion cascade.
+  Hosted Supabase storage is unverified. No remote migration was applied.
+- Seven synthetic fixtures cover a digital PDF, a scanned PDF, a bill image,
+  three equipment labels and an unclear image. In the final local Chrome
+  run the three bill variants each read 212 kWh and PKR 12,915.50 in about
+  0.31, 2.90 and 1.89 seconds respectively. All three equipment categories
+  yielded the tested ratings. The unclear fixture stayed unclassified.
+  Chrome also read the same synthetic label from JPEG and WebP
+  conversions and returned to review when a scan was cancelled.
+- Chrome verified guest bill create, edit, reload and delete, a 390-pixel
+  layout without horizontal overflow, and no external recognition requests.
+  Confirmed settings persisted as 10.24 kWh battery and 6.6 kWp solar.
+  A reviewed 300 kWh 30-day input produced a 10 kWh representative
+  day and an optimal MILP plan. Evaluation used synthetic files, not
+  customer bills. [Desktop review](screenshots/smartscan-desktop-review.png),
+  [mobile history](screenshots/smartscan-mobile-history.png) and
+  [equipment confirmation](screenshots/smartscan-mobile-equipment.png).
+
 ## V2.2 · Energy Copilot · 13 December 2026
 
 Implemented the [nine-tool agent](COPILOT.md) on `v2/demand-intelligence`.

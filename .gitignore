@@ -34,6 +34,7 @@ next-env.d.ts
 data/generated/
 data/raw/
 .history/
+.energy-guide/
 ml/raw/
 ml/precon/
 ml/karachi/

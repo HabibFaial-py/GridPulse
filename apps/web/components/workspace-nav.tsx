@@ -15,6 +15,7 @@ const advanced: Destination[] = [
   ["/investment", "Solar Investment Planner", "sun"],
   ["/bills", "Electricity bills", "grid"],
   ["/energy-copilot", "AI Copilot", "plan"],
+  ["/energy-guide", "Energy Guide", "sun"],
   ["/what-if", "What-If Lab", "sliders"],
   ["/risk", "Outage risk analysis", "battery"],
   ["/history", "Plan history", "history"],

@@ -15,6 +15,7 @@ from gridpulse.api.accounts import router as account_router
 from gridpulse.api.analysis import router as analysis_router
 from gridpulse.api.automation import router as automation_router
 from gridpulse.api.errors import ErrorResponse, error_response, register_error_handlers
+from gridpulse.api.guide import router as guide_router
 from gridpulse.api.investment import router as investment_router
 from gridpulse.api.limits import RequestLimits
 from gridpulse.api.routes import router
@@ -46,6 +47,7 @@ def create_app(settings: Settings | None = None) -> CORSMiddleware:
     register_error_handlers(app)
     app.include_router(router)
     app.include_router(analysis_router)
+    app.include_router(guide_router)
     app.include_router(investment_router)
     app.include_router(automation_router)
     app.include_router(account_router)

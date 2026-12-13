@@ -1,5 +1,27 @@
 # Project status
 
+## V2.5 · Energy Guide and major feature freeze
+
+- Published a local, read-only SQLite FTS5 index with 28 reviewed notes from
+  21 official sources. The 96 KiB index and source manifests are in the Python
+  wheel. Raw acquisitions, extracted text and OCR results stay in the ignored
+  D: drive cache. Current questions exclude archive records and date-sensitive
+  answers abstain after the review window.
+- The new `/energy-guide` page supports English, Urdu and Roman Urdu search,
+  suggested questions, source links and citations. Real Chrome checks at
+  1365 and 390 pixels covered navigation, search, citations, reset, an
+  unsupported question, refresh, back/forward and guest authorization.
+  Signed-in Gemini access was exercised with a mocked verified account and
+  provider. The local Gemini key and evaluator list were absent.
+- 22 focused API tests passed with the existing Starlette warning. The tests
+  included 12 expected first-citation checks, archival and stale-source
+  filtering, authentication, protected provider inputs, quotas and forged
+  citations. Web typecheck, ESLint and the production build passed. A 20-request
+  local sample recorded 9.37 ms median and 16.27 ms p95, with 144.4 MiB peak
+  working set for the shared API process.
+- Major feature development is frozen. Source maintenance, hosted verification
+  and UX follow-ups are in the [stabilization backlog](ENERGY_GUIDE.md#stabilization-backlog).
+
 ## V2.4 · Historical simulation and solar investment
 
 - Added the Solar Investment Planner, Historical Performance, print-to-PDF

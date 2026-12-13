@@ -159,12 +159,11 @@ export function Scanner({
     <div className="smartscan">
       <div className="scan-capture">
         <div className="scan-copy">
-          <h2>Add a document</h2>
+          <h2>{billOnly ? "Add your bill" : "Add a document"}</h2>
           <p>
-            Read a JPG, PNG, WebP or PDF on this device. Up to 10 MB and five
-            PDF pages.
+            Choose a photo or PDF up to 10 MB and five PDF pages. Review the extracted details before saving.
           </p>
-          <label>
+          {!billOnly && <label>
             Document type
             <select
               value={category}
@@ -172,19 +171,18 @@ export function Scanner({
               onChange={(e) => choose(e.target.value as Category)}
             >
               {Object.entries(categories)
-                .filter(([key]) => !billOnly || key === "bill")
                 .map(([key, label]) => (
                   <option key={key} value={key}>
                     {key === "unknown" ? "Detect automatically" : label}
                   </option>
                 ))}
             </select>
-          </label>
+          </label>}
         </div>
         <div className="scan-file">
           <div className="scan-actions">
-            <label htmlFor={name} className="secondary-action">
-              Choose a file
+            <label htmlFor={name} className={file || manual ? "secondary-action" : "primary-action"}>
+              {file ? "Choose another file" : "Choose a file"}
             </label>
             <input
               className="scan-file-input"
@@ -197,7 +195,7 @@ export function Scanner({
                 e.target.value = "";
               }}
             />
-            <label htmlFor={name + "-camera"} className="secondary-action">
+            <label htmlFor={name + "-camera"} className="text-action">
               Take a photo
             </label>
             <input
@@ -277,7 +275,7 @@ export function Scanner({
               <div className="scan-actions">
                 <button
                   type="button"
-                  className="primary-action"
+                    className={pages ? "secondary-action" : "primary-action"}
                   disabled={working}
                   onClick={scan}
                 >
@@ -316,7 +314,7 @@ export function Scanner({
       {!pages && !manual && (
         <button
           type="button"
-          className="secondary-action"
+            className="text-action"
           disabled={working}
           onClick={() => {
             if (category === "unknown")

@@ -61,11 +61,16 @@
   flex-wrap: wrap;
   gap: 0.5rem;
 }
+.scan-actions label {
+  cursor: pointer;
+}
 .scan-actions label.secondary-action {
   cursor: pointer;
   background: var(--surface);
   color: var(--ink);
 }
+.scan-capture .text-action { color: var(--panel-text); }
+.scan-file .scan-actions label.text-action { min-height: 2.65rem; display: inline-flex; align-items: center; padding-inline: .35rem; }
 .scan-file-input {
   position: absolute;
   inset: 0 auto auto 0;
@@ -273,11 +278,9 @@
   margin-top: 0.65rem;
 }
 .scan-copilot {
-  display: grid;
-  gap: 0.45rem;
-  border-bottom: 1px solid var(--line);
-  padding-bottom: 1rem;
+  display: block;
 }
+.scan-copilot a, .scan-copilot button { display: block; }
 @media (max-width: 650px) {
   .scan-capture {
     grid-template-columns: minmax(0, 1fr);

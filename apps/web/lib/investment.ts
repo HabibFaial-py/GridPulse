@@ -46,6 +46,7 @@ const candidate = z.object({
     battery_kwh: numeric,
     inverter_kw: numeric,
     outage_backup: z.boolean(),
+    installer_reviewed: z.boolean().optional(),
   }),
   shortfalls: z.array(z.string()),
   scenarios: z.record(z.string(), scenario),

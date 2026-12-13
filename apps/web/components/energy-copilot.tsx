@@ -323,16 +323,16 @@ export function EnergyCopilot({
     <section className="dashboard product agent">
       <div className="copilot-heading">
         <h1>AI Copilot</h1>
-        <button className="secondary-action" onClick={reset}>
-          Reset conversation
-        </button>
+        {(items.length > 0 || message || busy || error) && (
+          <button className="text-action" onClick={reset}>Reset conversation</button>
+        )}
       </div>
       <p className="profile-meta">
         {home
           ? "Local calculations for " +
             selected?.name +
             ". No household data goes to Gemini."
-          : "Fictional Karachi home. Your own equipment and saved plans stay separate."}
+          : "Ask about a simulated Karachi home. Your saved household stays separate."}
       </p>
       <div className="agent-layout">
         <div id="agent-conversation">
@@ -355,18 +355,7 @@ export function EnergyCopilot({
                 />
               )}
             </article>
-          ) : (
-            <div className="agent-start">
-              <h2>What would you like to work out?</h2>
-              {starters.map(([icon, q]) => (
-                <button key={q} disabled={disabled} onClick={() => ask(q)}>
-                  <EnergyIcon name={icon} />
-                  <span>{q}</span>
-                  <EnergyIcon name="arrow" />
-                </button>
-              ))}
-            </div>
-          )}
+          ) : null}
           {last && (
             <div className="agent-follow">
               {follow.map((q) => (
@@ -465,14 +454,22 @@ export function EnergyCopilot({
               </form>
             </>
           )}
+          {!last && cap?.enabled && (
+            <details className="agent-start">
+              <summary>Example questions</summary>
+              {starters.map(([icon, q]) => (
+                <button type="button" key={q} disabled={disabled} onClick={() => ask(q)}>
+                  <EnergyIcon name={icon} />
+                  <span>{q}</span>
+                  <EnergyIcon name="arrow" />
+                </button>
+              ))}
+            </details>
+          )}
         </div>
         <aside>
-          <section className="scan-copilot">
-            <h2>SmartScan</h2>
-            <p>
-              Review a bill trend or use scanned ratings to check your backup
-              and plan.
-            </p>
+          <details className="scan-copilot">
+            <summary>Bills, equipment and solar tools</summary>
             <Link href="/bills">View electricity bills</Link>
             <Link href="/household">Scan equipment in My Home</Link>
             <Link href="/investment">Open Solar Investment Planner</Link>
@@ -482,155 +479,158 @@ export function EnergyCopilot({
                 Show the historical solar benchmark
               </button>
             )}
-          </section>
-          <h2>{home ? selected?.name : "Reference home"}</h2>
-          {!home && (
-            <p>
-              6 kWp solar · 5 kW inverter
-              <br />
-              10 kWh battery · 60% starting charge
-            </p>
-          )}
-          {cap?.private && (
-            <label>
-              Household
-              <select
-                value={home}
-                disabled={busy}
-                onChange={(e) => {
-                  reset();
-                  setGemini(false);
-                  setHome(e.target.value);
-                }}
-              >
-                <option value="">Reference home</option>
-                {homes.map((h) => (
-                  <option key={h.id} value={h.id}>
-                    {h.name}
-                  </option>
-                ))}
-              </select>
-            </label>
-          )}
-          <label>
-            Solar source
-            <select
-              disabled={busy}
-              value={synthetic ? "synthetic" : "live"}
-              onChange={(e) => setSynthetic(e.target.value === "synthetic")}
-            >
-              <option value="live">Open-Meteo forecast</option>
-              <option value="synthetic">Simulated solar</option>
-            </select>
-          </label>
-          <p>
-            Times in Karachi. Unless specified, tests use tomorrow and a
-            four-hour outage starting at 19:00. Tariffs are illustrative.
-          </p>
-          <details>
-            <summary>Replan for today</summary>
-            <label>
-              Current charge (%)
-              <input
-                type="number"
-                min="0"
-                max="100"
-                step="1"
-                value={charge}
-                onChange={(e) => setCharge(e.target.value)}
-              />
-            </label>
-            <label>
-              Grid
-              <select value={grid} onChange={(e) => setGrid(e.target.value)}>
-                <option value="as_planned">As planned</option>
-                <option value="outage">Outage</option>
-                <option value="available">Available</option>
-              </select>
-            </label>
-            <p>Mark completed activities</p>
-            {applianceNames.map((name, i) => (
-              <label key={i}>
-                <input
-                  type="checkbox"
-                  checked={completed.includes(i)}
-                  onChange={(e) =>
-                    setCompleted(
-                      e.target.checked
-                        ? [...completed, i]
-                        : completed.filter((x) => x !== i),
-                    )
-                  }
-                />{" "}
-                {name}
-              </label>
-            ))}
-            <button
-              className="primary-action"
-              disabled={disabled || charge === ""}
-              onClick={() => ask("Replan the remaining day and propose a plan")}
-            >
-              Confirm and replan
-            </button>
           </details>
-          {home && (
-            <>
-              <SavedPlans home={home} />
-              <button
-                className="secondary-action"
-                disabled={disabled}
-                onClick={() => ask("Show analysis history")}
-              >
-                See analysis history
-              </button>
-            </>
-          )}
-          {cap?.gemini && !home && (
-            <details>
-              <summary>Professional AI evaluation</summary>
+          <details className="agent-settings">
+            <summary>Calculation settings</summary>
+            <h2>{home ? selected?.name : "Reference home"}</h2>
+            {!home && (
               <p>
-                Google may use submitted content for improvement. Only fictional
-                energy concepts and tool status go to Gemini. Never enter
-                personal or confidential data.
+                6 kWp solar · 5 kW inverter
+                <br />
+                10 kWh battery · 60% starting charge
               </p>
+            )}
+            {cap?.private && (
               <label>
-                <input
-                  type="checkbox"
-                  checked={eligible}
-                  onChange={(e) => {
-                    setEligible(e.target.checked);
-                    if (!e.target.checked) {
-                      reset();
-                      setGemini(false);
-                    }
-                  }}
-                />{" "}
-                I’m 18 or older, in Pakistan and testing professionally.
-              </label>
-              <label>
-                <input
-                  type="checkbox"
-                  disabled={!eligible}
-                  checked={gemini}
+                Household
+                <select
+                  value={home}
+                  disabled={busy}
                   onChange={(e) => {
                     reset();
-                    setGemini(e.target.checked);
+                    setGemini(false);
+                    setHome(e.target.value);
                   }}
-                />{" "}
-                Use Gemini
+                >
+                  <option value="">Reference home</option>
+                  {homes.map((h) => (
+                    <option key={h.id} value={h.id}>
+                      {h.name}
+                    </option>
+                  ))}
+                </select>
               </label>
+            )}
+            <label>
+              Solar source
+              <select
+                disabled={busy}
+                value={synthetic ? "synthetic" : "live"}
+                onChange={(e) => setSynthetic(e.target.value === "synthetic")}
+              >
+                <option value="live">Open-Meteo forecast</option>
+                <option value="synthetic">Simulated solar</option>
+              </select>
+            </label>
+            <p>
+              Times in Karachi. Unless specified, tests use tomorrow and a
+              four-hour outage starting at 19:00. Tariffs are illustrative.
+            </p>
+            <details>
+              <summary>Replan for today</summary>
+              <label>
+                Current charge (%)
+                <input
+                  type="number"
+                  min="0"
+                  max="100"
+                  step="1"
+                  value={charge}
+                  onChange={(e) => setCharge(e.target.value)}
+                />
+              </label>
+              <label>
+                Grid
+                <select value={grid} onChange={(e) => setGrid(e.target.value)}>
+                  <option value="as_planned">As planned</option>
+                  <option value="outage">Outage</option>
+                  <option value="available">Available</option>
+                </select>
+              </label>
+              <p>Mark completed activities</p>
+              {applianceNames.map((name, i) => (
+                <label key={i}>
+                  <input
+                    type="checkbox"
+                    checked={completed.includes(i)}
+                    onChange={(e) =>
+                      setCompleted(
+                        e.target.checked
+                          ? [...completed, i]
+                          : completed.filter((x) => x !== i),
+                      )
+                    }
+                  />{" "}
+                  {name}
+                </label>
+              ))}
+              <button
+                className="primary-action"
+                disabled={disabled || charge === ""}
+                onClick={() => ask("Replan the remaining day and propose a plan")}
+              >
+                Confirm and replan
+              </button>
             </details>
-          )}
-          <p>
-            <strong>
-              {gemini ? "Gemini evaluation" : "Local tool selection"}
-            </strong>
-            <br />
-            {gemini
-              ? "Google receives task categories. GridPulse calculates the results."
-              : "GridPulse processes questions on its server without an external AI provider."}{" "}
-            Advisory only.
-          </p>
+            {home && (
+              <>
+                <SavedPlans home={home} />
+                <button
+                  className="secondary-action"
+                  disabled={disabled}
+                  onClick={() => ask("Show analysis history")}
+                >
+                  See analysis history
+                </button>
+              </>
+            )}
+            {cap?.gemini && !home && (
+              <details>
+                <summary>Professional AI evaluation</summary>
+                <p>
+                  Google may use submitted content for improvement. Only fictional
+                  energy concepts and tool status go to Gemini. Never enter
+                  personal or confidential data.
+                </p>
+                <label>
+                  <input
+                    type="checkbox"
+                    checked={eligible}
+                    onChange={(e) => {
+                      setEligible(e.target.checked);
+                      if (!e.target.checked) {
+                        reset();
+                        setGemini(false);
+                      }
+                    }}
+                  />{" "}
+                  I’m 18 or older, in Pakistan and testing professionally.
+                </label>
+                <label>
+                  <input
+                    type="checkbox"
+                    disabled={!eligible}
+                    checked={gemini}
+                    onChange={(e) => {
+                      reset();
+                      setGemini(e.target.checked);
+                    }}
+                  />{" "}
+                  Use Gemini
+                </label>
+              </details>
+            )}
+            <p>
+              <strong>
+                {gemini ? "Gemini evaluation" : "Local tool selection"}
+              </strong>
+              <br />
+              {gemini
+                ? "Google receives task categories. GridPulse calculates the results."
+                : "GridPulse processes questions on its server without an external AI provider."}{" "}
+              Advisory only.
+            </p>
+          </details>
           <Link href="/schedule">Go to My Plan</Link>
         </aside>
       </div>

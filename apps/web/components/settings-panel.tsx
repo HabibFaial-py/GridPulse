@@ -17,14 +17,14 @@ import { NotificationSettings } from "./notification-settings";
 export function SettingsPanel({ mode }: { mode: Mode }) {
   const { state, error } = useWorkspace(mode);
   return (
-    <section className="dashboard product">
-      <h1>{mode === "account" ? "Account settings" : "Device preferences"}</h1>
+    <section className="dashboard product settings-page">
+      <h1>App Settings</h1>
       <p className="profile-meta">
         {mode === "account"
-          ? "Account preferences are stored in Supabase."
-          : "Preferences are stored in this browser."}{" "}
-        <Link href="/household">Edit your household</Link>
+          ? "Your planning and email preferences are saved to your account."
+          : "Your planning preferences are saved in this browser."}
       </p>
+      {mode === "account" && <Link className="text-action" href="/account">Manage my account</Link>}
       {error ? (
         <p role="alert">{error}</p>
       ) : state ? (
@@ -83,9 +83,12 @@ function SettingsForm({
     }
   }
   return (
-    <form className="card plan-form" onSubmit={save}>
+    <form className="card plan-form" onSubmit={save} onInvalidCapture={(event) => {
+      const group = (event.target as HTMLElement).closest("details");
+      if (group) group.open = true;
+    }}>
       <fieldset disabled={busy}>
-        <legend>Workspace defaults</legend>
+        <legend>Planning preferences</legend>
         <div className="plan-inputs">
           {mode === "account" && (
             <label>
@@ -116,7 +119,7 @@ function SettingsForm({
             </label>
           )}
           <label>
-            Preferred timezone
+            Preferred time zone
             <input
               required
               maxLength={64}
@@ -134,8 +137,12 @@ function SettingsForm({
               <option value={1}>Tomorrow</option>
             </select>
           </label>
+        </div>
+        <details className="plan-disclosure">
+          <summary>Simulation defaults for new households</summary>
+          <div className="plan-inputs">
           <Numbers
-            title="Default scenario count"
+            title="Outage simulations per plan"
             value={value.scenario_count}
             min={1}
             max={2000}
@@ -143,16 +150,14 @@ function SettingsForm({
             set={(scenario_count) => field({ scenario_count })}
           />
           <Numbers
-            title="Default reliability target (%)"
+            title="Target chance of serving all essentials (%)"
             value={+(100 * value.target_reliability).toFixed(4)}
             max={100}
             set={(n) => field({ target_reliability: n / 100 })}
           />
-        </div>
-        <p className="profile-note">
-          These analysis defaults apply to new installations. Schedules use
-          Karachi time.
-        </p>
+          </div>
+        </details>
+        <p className="profile-note">Energy schedules use Karachi time.</p>
         <button className="primary-action">
           {busy ? "Saving…" : "Save preferences"}
         </button>

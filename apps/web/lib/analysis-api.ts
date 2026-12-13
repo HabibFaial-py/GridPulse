@@ -152,9 +152,14 @@ const replanSchema = z
   );
 export type ReplanResult = z.infer<typeof replanSchema>;
 
-export async function runReplan(payload: object) {
+export async function runReplan(payload: object, signal?: AbortSignal) {
+  const timeout = AbortSignal.timeout(55_000);
   return replanSchema.parse(
-    await post("replan", payload, AbortSignal.timeout(55_000)),
+    await post(
+      "replan",
+      payload,
+      signal ? AbortSignal.any([signal, timeout]) : timeout,
+    ),
   );
 }
 

@@ -61,47 +61,6 @@ function BillInsights({ rows }: { rows: BillRecord[] }) {
           </select>
         </label>
       </div>
-      <dl className="scan-stats">
-        <div>
-          <dt>Average saved month</dt>
-          <dd>{format(stats.average)} kWh</dd>
-        </div>
-        <div>
-          <dt>Latest daily average</dt>
-          <dd>
-            {stats.daily == null
-              ? "Dates needed"
-              : format(stats.daily) + " kWh/day"}
-          </dd>
-        </div>
-        <div>
-          <dt>Units vs. prior month</dt>
-          <dd>{delta(stats.unitsChange)}</dd>
-        </div>
-        <div>
-          <dt>Payable vs. prior month</dt>
-          <dd>{delta(stats.costChange)}</dd>
-        </div>
-        <div>
-          <dt>Latest billed expenditure per unit</dt>
-          <dd>
-            {stats.effective == null
-              ? "Unavailable"
-              : "PKR " + format(stats.effective) + "/kWh"}
-          </dd>
-        </div>
-        <div>
-          <dt>Latest time-of-use split</dt>
-          <dd>
-            {stats.peakShare == null
-              ? "Unavailable"
-              : format(stats.peakShare * 100) +
-                "% peak · " +
-                format(100 - stats.peakShare * 100) +
-                "% off-peak"}
-          </dd>
-        </div>
-      </dl>
       <ol
         className="scan-chart"
         aria-label={
@@ -111,7 +70,7 @@ function BillInsights({ rows }: { rows: BillRecord[] }) {
         {stats.trend.map((row) => (
           <li key={row.month}>
             <span>
-              {monthName(row.month)} {row.printed && <small>printed</small>}
+              {monthName(row.month)} {row.printed && <small>from bill</small>}
             </span>
             <span aria-hidden="true">
               <i
@@ -128,11 +87,53 @@ function BillInsights({ rows }: { rows: BillRecord[] }) {
           </li>
         ))}
       </ol>
+      <details className="plan-disclosure">
+        <summary>Usage and cost breakdown</summary>
+        <dl className="scan-stats">
+          <div>
+            <dt>Average saved month</dt>
+            <dd>{format(stats.average)} kWh</dd>
+          </div>
+          <div>
+            <dt>Latest daily average</dt>
+            <dd>
+              {stats.daily == null
+                ? "Dates needed"
+                : format(stats.daily) + " kWh/day"}
+            </dd>
+          </div>
+          <div>
+            <dt>Units vs. prior month</dt>
+            <dd>{delta(stats.unitsChange)}</dd>
+          </div>
+          <div>
+            <dt>Payable vs. prior month</dt>
+            <dd>{delta(stats.costChange)}</dd>
+          </div>
+          <div>
+            <dt>Latest billed expenditure per unit</dt>
+            <dd>
+              {stats.effective == null
+                ? "Unavailable"
+                : "PKR " + format(stats.effective) + "/kWh"}
+            </dd>
+          </div>
+          <div>
+            <dt>Latest time-of-use split</dt>
+            <dd>
+              {stats.peakShare == null
+                ? "Unavailable"
+                : format(stats.peakShare * 100) +
+                  "% peak · " +
+                  format(100 - stats.peakShare * 100) +
+                  "% off-peak"}
+            </dd>
+          </div>
+        </dl>
+      </details>
       <p className="profile-note">
-        Changes compare consecutive saved months. Payable amounts can include
-        taxes, adjustments and arrears. Dividing payable by billed units does
-        not give the official tariff or prove energy savings. Bars show
-        magnitude.
+        Changes compare consecutive saved months. Amounts can include taxes,
+        adjustments and arrears. Cost per unit is a bill average, not the official tariff.
       </p>
     </section>
   );
@@ -319,12 +320,12 @@ export function ElectricityBills({ mode }: { mode: Mode }) {
         <div>
           <h1>Electricity bills</h1>
           <p className="profile-meta">
-            See how billed units and amounts change over time.
+            Track the usage and amounts shown on your bills.
           </p>
         </div>
         <button
           type="button"
-          className="primary-action"
+          className={scan || editing ? "text-action" : "primary-action"}
           disabled={!rows}
           aria-expanded={scan}
           onClick={() => {
@@ -338,9 +339,9 @@ export function ElectricityBills({ mode }: { mode: Mode }) {
       </header>
       <p className="profile-note">
         {account
-          ? "Confirmed fields are saved to your account."
-          : "Guest bills stay in this browser. You can save up to 24 and remove them anytime."}{" "}
-        Scan text and original files stay on this device.
+          ? "Only confirmed details are saved to your account."
+          : "Save up to 24 bills in this browser."}{" "}
+        Original files and extracted text stay on this device.
       </p>
       {status && (
         <p role="status" className="scan-status">
@@ -387,7 +388,7 @@ export function ElectricityBills({ mode }: { mode: Mode }) {
         <>
           <div className="scan-heading scan-history-heading">
             <h2>Bill history</h2>
-            <label>
+            {groups.size > 1 && <label>
               Household and provider
               <select
                 value={group}
@@ -403,7 +404,7 @@ export function ElectricityBills({ mode }: { mode: Mode }) {
                   </option>
                 ))}
               </select>
-            </label>
+            </label>}
           </div>
           <BillInsights rows={filtered} />
           <ol className="scan-records">

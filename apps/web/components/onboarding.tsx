@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useRef, useState, type FormEvent } from "react";
 import { runAnalysis } from "../lib/analysis-api";
@@ -51,13 +52,28 @@ export function Setup({ mode, edit = false }: { mode: Mode; edit?: boolean }) {
         (h) => h.id === (selected || state.preferences.default_installation_id),
       ) ?? state.homes[0])
     : undefined;
+  const returningHome = !edit && mode !== "account" && state.homes[0];
+  if (returningHome) {
+    return (
+      <section className="dashboard product">
+        <h1>Continue with your saved home</h1>
+        <div className="home-empty card">
+          <h2>{returningHome.name}</h2>
+          <p>Your household is saved in this browser.</p>
+          <div className="link-row">
+            <Link href="/dashboard" className="primary-action">Open my dashboard</Link>
+            <Link href="/household" className="secondary-action">Edit my household</Link>
+          </div>
+        </div>
+      </section>
+    );
+  }
   return (
-    <section className="dashboard product">
-      <h1>{edit ? "My Home" : "Create my energy plan"}</h1>
+    <section className="dashboard product setup-page">
+      <h1>{edit ? "My Home" : "Set up your energy plan"}</h1>
       <p className="profile-meta">
-        {mode === "account"
-          ? "Account storage"
-          : "Guest mode · configuration and analysis history are stored on this device"}
+        {edit ? "Update your equipment, electricity use and outage settings. " : "Start with your solar panels and battery. "}
+        {mode === "account" ? "Changes are saved to your account." : "Your plans and settings stay in this browser."}
       </p>
       {edit && state.homes.length > 1 && (
         <label className="inline-field">
@@ -279,23 +295,29 @@ function Wizard({
     });
   }
   const smartScan = (
-    <SetupScan
-      configuration={c}
-      mode={mode}
-      installation={home?.id}
-      apply={change}
-    />
+    <details className="setup-import">
+      <summary>Use a bill or equipment label</summary>
+      <SetupScan
+        configuration={c}
+        mode={mode}
+        installation={home?.id}
+        apply={change}
+      />
+    </details>
   );
   if (quick)
     return (
       <div className="setup-compact">
-        {smartScan}
-        <form className="card plan-form" onSubmit={advance}>
+        <form className="card plan-form" onSubmit={advance} onInvalidCapture={(event) => {
+          const group = (event.target as HTMLElement).closest("details");
+          for (let section = group; section; section = section.parentElement?.closest("details") ?? null) {
+            section.open = true;
+          }
+        }}>
           <fieldset disabled={busy}>
             <legend>Solar and battery</legend>
             <p className="setup-intro">
-              Use a starting estimate or enter what is printed on your
-              equipment.
+              Choose a size or enter your equipment ratings.
             </p>
             <div
               className="setup-presets"
@@ -363,113 +385,10 @@ function Wizard({
               />
             </div>
             <p className="setup-charge-note">
-              Use the charge you expect at the start of the day you’re planning.
-              For the charge on your battery now, use Backup.
+              Use the charge you expect at midnight. To use your current charge, open Backup.
             </p>
-            <DemandChoice
-              method={c.load.method}
-              monthly={c.load.monthly_kwh}
-              onMonthly={(monthly_kwh) =>
-                change({ load: { ...c.load, monthly_kwh } })
-              }
-              onChange={(method) => change({ load: { ...c.load, method } })}
-            />
-            <section className="setup-part">
-              <h2>Appliances to schedule</h2>
-              <div className="plan-options">
-                {defaultHousehold.configuration.load.appliances.map(
-                  (appliance) => (
-                    <label key={appliance.name}>
-                      <input
-                        type="checkbox"
-                        checked={c.load.appliances.some(
-                          (item) => item.name === appliance.name,
-                        )}
-                        onChange={() => toggleAppliance(appliance)}
-                      />{" "}
-                      {appliance.name}
-                    </label>
-                  ),
-                )}
-              </div>
-              <p className="setup-charge-note">
-                Everyday use from lights, fans and the fridge starts with a
-                household estimate you can edit.
-              </p>
-            </section>
-            <section className="setup-part">
-              <h2>Expected power cut</h2>
-              <label className="outage-toggle">
-                <input
-                  type="checkbox"
-                  checked={quickOutage}
-                  onChange={(event) => setQuickOutage(event.target.checked)}
-                />{" "}
-                I know when the grid is expected to go off
-              </label>
-              {quickOutage && (
-                <div className="plan-inputs">
-                  <label>
-                    From
-                    <input
-                      type="time"
-                      step={1800}
-                      required
-                      value={quickStart}
-                      onChange={(event) => setQuickStart(event.target.value)}
-                    />
-                  </label>
-                  <label>
-                    Until
-                    <input
-                      type="time"
-                      step={1800}
-                      required
-                      value={quickEnd}
-                      onChange={(event) => setQuickEnd(event.target.value)}
-                    />
-                  </label>
-                </div>
-              )}
-            </section>
-            <details>
-              <summary>Home name and demand estimate</summary>
-              <div className="plan-inputs">
-                <label>
-                  Home name
-                  <input
-                    required
-                    maxLength={80}
-                    value={house.name}
-                    onChange={(event) =>
-                      setHouse({ ...house, name: event.target.value })
-                    }
-                  />
-                </label>
-                <label>
-                  Typical electricity use
-                  <select
-                    value={c.load.preset}
-                    onChange={(event) =>
-                      change({
-                        load: {
-                          ...c.load,
-                          preset: event.target.value as typeof c.load.preset,
-                        },
-                      })
-                    }
-                  >
-                    <option value="small">Light use</option>
-                    <option value="medium">Typical use</option>
-                    <option value="high">Heavy use</option>
-                  </select>
-                </label>
-              </div>
-            </details>
             <p className="profile-note">
-              Equipment limits and electricity prices start as editable
-              assumptions. Enter exact values in detailed setup whenever you
-              have them.
+              Equipment limits and prices start as editable assumptions.
             </p>
             <div className="link-row">
               <button className="primary-action">
@@ -477,7 +396,7 @@ function Wizard({
               </button>
               <button
                 type="button"
-                className="secondary-action"
+                className="text-action"
                 onClick={() => {
                   if (quickOutage) setOutages(quickStart + "-" + quickEnd);
                   setQuick(false);
@@ -488,8 +407,112 @@ function Wizard({
                 Advanced setup
               </button>
             </div>
+            <details className="setup-part">
+              <summary>Electricity use, appliances and power cuts</summary>
+              <DemandChoice
+                method={c.load.method}
+                monthly={c.load.monthly_kwh}
+                onMonthly={(monthly_kwh) =>
+                  change({ load: { ...c.load, monthly_kwh } })
+                }
+                onChange={(method) => change({ load: { ...c.load, method } })}
+              />
+              <section className="setup-part">
+                <h2>Appliances to schedule</h2>
+                <div className="plan-options">
+                  {defaultHousehold.configuration.load.appliances.map(
+                    (appliance) => (
+                      <label key={appliance.name}>
+                        <input
+                          type="checkbox"
+                          checked={c.load.appliances.some(
+                            (item) => item.name === appliance.name,
+                          )}
+                          onChange={() => toggleAppliance(appliance)}
+                        />{" "}
+                        {appliance.name}
+                      </label>
+                    ),
+                  )}
+                </div>
+                <p className="setup-charge-note">
+                  Everyday use from lights, fans and the fridge starts with a
+                  household estimate you can edit.
+                </p>
+              </section>
+              <section className="setup-part">
+                <h2>Expected power cut</h2>
+                <label className="outage-toggle">
+                  <input
+                    type="checkbox"
+                    checked={quickOutage}
+                    onChange={(event) => setQuickOutage(event.target.checked)}
+                  />{" "}
+                  I know when the grid is expected to go off
+                </label>
+                {quickOutage && (
+                  <div className="plan-inputs">
+                    <label>
+                      From
+                      <input
+                        type="time"
+                        step={1800}
+                        required
+                        value={quickStart}
+                        onChange={(event) => setQuickStart(event.target.value)}
+                      />
+                    </label>
+                    <label>
+                      Until
+                      <input
+                        type="time"
+                        step={1800}
+                        required
+                        value={quickEnd}
+                        onChange={(event) => setQuickEnd(event.target.value)}
+                      />
+                    </label>
+                  </div>
+                )}
+              </section>
+              <details>
+                <summary>Home name and typical usage</summary>
+                <div className="plan-inputs">
+                  <label>
+                    Home name
+                    <input
+                      required
+                      maxLength={80}
+                      value={house.name}
+                      onChange={(event) =>
+                        setHouse({ ...house, name: event.target.value })
+                      }
+                    />
+                  </label>
+                  <label>
+                    Typical electricity use
+                    <select
+                      value={c.load.preset}
+                      onChange={(event) =>
+                        change({
+                          load: {
+                            ...c.load,
+                            preset: event.target.value as typeof c.load.preset,
+                          },
+                        })
+                      }
+                    >
+                      <option value="small">Light use</option>
+                      <option value="medium">Typical use</option>
+                      <option value="high">Heavy use</option>
+                    </select>
+                  </label>
+                </div>
+              </details>
+            </details>
           </fieldset>
         </form>
+        {smartScan}
         {error && (
           <div className="notice card" role="alert">
             <p>{error}</p>
@@ -522,8 +545,8 @@ function Wizard({
     );
   return (
     <>
-      {smartScan}
-      <ol className="steps" aria-label="Onboarding progress">
+      <p className="profile-note setup-progress">Step {step + 1} of {stages.length}</p>
+      <ol className="steps setup-stages" aria-label="Setup sections">
         {stages.map((name, i) => (
           <li key={name} aria-current={i === step ? "step" : undefined}>
             {name}
@@ -611,6 +634,7 @@ function Wizard({
           </div>
         </fieldset>
       </form>
+      {smartScan}
       {error && (
         <div className="card notice" role="alert">
           <p>{error}</p>

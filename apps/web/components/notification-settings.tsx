@@ -54,8 +54,14 @@ export function NotificationSettings({
   homes: Household[];
   preferences: Preferences;
 }) {
+  const section = useRef<HTMLElement>(null);
+  useEffect(() => {
+    if (window.location.hash === "#email-notifications") {
+      section.current?.scrollIntoView({ block: "start" });
+    }
+  }, []);
   return (
-    <section className="card notice" id="email-notifications">
+    <section className="card notice" id="email-notifications" ref={section}>
       <h2>Email notifications</h2>
       {mode === "account" ? (
         <EmailControls homes={homes} preferences={preferences} />

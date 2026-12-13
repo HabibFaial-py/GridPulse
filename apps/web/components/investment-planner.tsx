@@ -650,7 +650,7 @@ export function InvestmentPlanner({ mode }: { mode: Mode }) {
                         )
                       }
                     >
-                      <option value="smart">PRECON population estimate</option>
+                      <option value="smart">Estimate from sample households (PRECON)</option>
                       <option value="manual">
                         Manual household assumptions
                       </option>
@@ -1196,6 +1196,7 @@ export function InvestmentPlanner({ mode }: { mode: Mode }) {
           origin={origin}
           onDetail={() => go(3)}
           onBack={() => go(2)}
+          onReviewQuotes={() => go(1)}
         />
       )}
     </div>

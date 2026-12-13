@@ -168,7 +168,7 @@ export function EnergyGuide({ signedIn }: { signedIn: boolean }) {
     <section className="energy-guide">
       <header>
         <h1>Energy Guide</h1>
-        <p>Ask about Pakistani electricity bills, energy rules, solar, or batteries. Find answers with links to the official sources.</p>
+        <p>Find answers about electricity bills, solar and energy rules in Pakistan, with links to the official sources.</p>
       </header>
       <form onSubmit={submit}>
         <label htmlFor="energy-question">What would you like to know?</label>
@@ -187,17 +187,9 @@ export function EnergyGuide({ signedIn }: { signedIn: boolean }) {
         )}
         <div className="link-row">
           <button className="primary-action" type="submit" disabled={busy || question.trim().length < 3}>Search official sources</button>
-          <button className="secondary-action" type="button" onClick={reset} disabled={!question && !result && !error}>Clear question</button>
+          {(question || result || error) && <button className="text-action" type="button" onClick={reset}>Clear question</button>}
         </div>
       </form>
-      <ul className="energy-guide-example-list" aria-label="Suggested questions">
-        {suggestions.map(([id, text]) => (
-          <li key={id}>
-            <button className="text-action" type="button" disabled={busy}
-              onClick={() => { setQuestion(text); setTemplate(id); setError(""); setResult(null); input.current?.focus(); }}>{text}</button>
-          </li>
-        ))}
-      </ul>
       {busy && <p role="status">Looking up official sources…</p>}
       {error && <p role="alert">{error}</p>}
       {result && (
@@ -220,6 +212,14 @@ export function EnergyGuide({ signedIn }: { signedIn: boolean }) {
           {result.citations.length > 0 && <Sources answer={result} />}
         </section>
       )}
+      <ul className="energy-guide-example-list" aria-label="Suggested questions">
+        {suggestions.map(([id, text]) => (
+          <li key={id}>
+            <button className="text-action" type="button" disabled={busy}
+              onClick={() => { setQuestion(text); setTemplate(id); setError(""); setResult(null); input.current?.focus(); }}>{text}</button>
+          </li>
+        ))}
+      </ul>
     </section>
   );
 }

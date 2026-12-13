@@ -238,10 +238,12 @@ function Report({
   result,
   selected,
   origin,
+  summary,
 }: {
   result: Investment;
   selected: Candidate;
   origin: string;
+  summary: string;
 }) {
   const entry = selected.scenarios.central;
   return (
@@ -256,12 +258,7 @@ function Report({
       </header>
       <p>{limitation}</p>
       <h2>Summary</h2>
-      <p>
-        {result.selections.recommended
-          ? "Suggested from the configurations tested: " +
-            result.selections.recommended
-          : "No tested configuration meets every requirement."}
-      </p>
+      <p>{summary}</p>
       <p>
         Report configuration: <strong>{selected.label}</strong>. {origin}
       </p>
@@ -326,16 +323,25 @@ export function InvestmentResults({
   origin,
   onDetail,
   onBack,
+  onReviewQuotes,
 }: {
   result: Investment;
   detailed: boolean;
   origin: string;
   onDetail: () => void;
   onBack: () => void;
+  onReviewQuotes: () => void;
 }) {
   const recommended = result.candidates.find(
     (candidate) => candidate.label === result.selections.recommended,
   );
+  const awaitingReview = result.candidates.some(
+    ({ reference, equipment, shortfalls }) =>
+      !reference && equipment.installer_reviewed === false && shortfalls.length === 1,
+  );
+  const unranked = awaitingReview
+    ? "Equipment compatibility needs installer review"
+    : "No tested configuration qualified for ranking";
   const [label, setLabel] = useState("");
   const [scenario, setScenario] = useState<(typeof cases)[number]>("central");
   const selected =
@@ -471,7 +477,12 @@ export function InvestmentResults({
             </button>
           </div>
         </div>
-        <Report result={result} selected={selected} origin={origin} />
+        <Report
+          result={result}
+          selected={selected}
+          origin={origin}
+          summary={recommended ? `Suggested from the configurations tested: ${recommended.label}.` : `${unranked}.`}
+        />
       </>
     );
   const central = recommended?.scenarios.central;
@@ -481,7 +492,7 @@ export function InvestmentResults({
         <div className="investment-recommendation">
           <h3>{recommended.label}</h3>
           <p>
-            Suggested from the tested configurations ·{" "}
+            Recommended for your budget and backup target ·{" "}
             {recommended.equipment.solar_kw} kWp solar ·{" "}
             {recommended.usable_battery_kwh.toFixed(1)} kWh usable battery.
           </p>
@@ -501,29 +512,25 @@ export function InvestmentResults({
               </strong>
             </div>
           </div>
-          <p>
-            Simple payback by case:{" "}
-            {cases
-              .map(
-                (name) =>
-                  name +
-                  " " +
-                  payback(
-                    recommended.scenarios[name]?.financial
-                      .simple_payback_years ?? null,
-                  ),
-              )
-              .join(" · ")}
-            .
-          </p>
+          <p>Estimated simple payback <strong>{payback(central.financial.simple_payback_years)}</strong></p>
+          <div className="link-row">
+            <button type="button" className="primary-action" onClick={onDetail}>View trade-offs and report</button>
+          </div>
         </div>
       ) : (
         <div className="investment-alert">
-          <h3>No tested configuration meets every requirement</h3>
+          <h3>{unranked}</h3>
           <p>
-            Review the shortfalls in each row before changing a quote or a
-            backup target.
+            {awaitingReview
+              ? "Some quotes meet the modeled technical and budget requirements. Review their compatibility before rerunning the comparison."
+              : "Review the budget, backup and equipment shortfalls in the rows below before changing your inputs."}
           </p>
+          <div className="link-row">
+            <button type="button" className="primary-action" onClick={onReviewQuotes}>
+              Review quotes and requirements
+            </button>
+            <button type="button" className="text-action" onClick={onDetail}>View trade-offs and report</button>
+          </div>
         </div>
       )}
       <div className="investment-scroll">
@@ -549,9 +556,6 @@ export function InvestmentResults({
       <p className="profile-note">
         {origin} {limitation}
       </p>
-      <button type="button" className="primary-action" onClick={onDetail}>
-        Explore details and report
-      </button>
     </section>
   );
 }

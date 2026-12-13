@@ -13,9 +13,11 @@ export const timeOf = (timestamp: string) => pkt.format(new Date(timestamp));
 export function Schedule({
   analysis,
   reference = false,
+  showDate = true,
 }: {
   analysis: Analysis;
   reference?: boolean;
+  showDate?: boolean;
 }) {
   const { plan, forecast } = analysis;
   const rows = plan.intervals;
@@ -37,11 +39,9 @@ export function Schedule({
     ["Peak tariff", formatWindows(forecast.peak_slots) || "None"],
   ];
   return (
-    <section className="plan-results">
-      <h2>Daily checklist</h2>
-      <p className="profile-meta">
-        {forecast.valid_from.slice(0, 10)} · Karachi time · advisory plan
-      </p>
+    <section className="plan-results schedule-checklist">
+      <h2>When to run your appliances</h2>
+      {showDate && <p className="profile-meta">{forecast.valid_from.slice(0, 10)} · Karachi time</p>}
       <ol className="action-list">
         {futureRuns.map((run) => (
           <li key={run.name + run.start}>
@@ -49,17 +49,27 @@ export function Schedule({
             <span>
               {timeOf(run.start)}–{timeOf(run.end)}
             </span>
-            <p>{run.power_kw.toFixed(2)} kW scheduled appliance power</p>
           </li>
         ))}
         {!futureRuns.length && (
           <li>
-            <strong>No remaining appliance starts on this plan</strong>
-            <p>The timeline still shows all modeled intervals for this date.</p>
+            <strong>No more appliances are scheduled to start on this plan.</strong>
           </li>
         )}
       </ol>
-      <div className="plan-results">
+      <p className="profile-note">
+        {forecast.warnings.join(" ")} This plan gives recommendations. You control your equipment.
+      </p>
+      {(plan.unserved_essential_kwh > 0.000001 ||
+        plan.unserved_nonessential_kwh > 0.000001) && (
+        <p className="notice card" role="status">
+          The plan estimates {(
+            plan.unserved_essential_kwh + plan.unserved_nonessential_kwh
+          ).toFixed(2)} kWh of household demand may go without power.
+        </p>
+      )}
+      <details className="plan-disclosure">
+        <summary>Energy timeline</summary>
         <EnergyTimeline
           plan={plan}
           demand={forecast.essential_kw.map(
@@ -67,9 +77,9 @@ export function Schedule({
           )}
           peakSlots={forecast.peak_slots}
         />
-      </div>
-      <details className="card chart-card">
-        <summary>Charging windows, tariffs and planned reserves</summary>
+      </details>
+      <details className="plan-disclosure">
+        <summary>Battery, grid prices and appliance power</summary>
         <dl className="review">
           {actions.map(([k, v]) => (
             <div key={k}>
@@ -81,7 +91,7 @@ export function Schedule({
             <div key={i}>
               <dt>{a.name}</dt>
               <dd>
-                {timeOf(a.start)}–{timeOf(a.end)}
+                {timeOf(a.start)}–{timeOf(a.end)} · {a.power_kw.toFixed(2)} kW
               </dd>
             </div>
           ))}
@@ -93,21 +103,7 @@ export function Schedule({
           ))}
         </dl>
       </details>
-      <p className="profile-note">
-        {forecast.warnings.join(" ")} Day-ahead setpoints describe recommended
-        actions. Hardware control remains manual.
-      </p>
-      {(plan.unserved_essential_kwh > 0.000001 ||
-        plan.unserved_nonessential_kwh > 0.000001) && (
-        <p className="notice card" role="status">
-          Forecast supply leaves{" "}
-          {(
-            plan.unserved_essential_kwh + plan.unserved_nonessential_kwh
-          ).toFixed(2)}{" "}
-          kWh of fixed demand unserved.
-        </p>
-      )}
-      <details className="card chart-card profile-table">
+      <details className="plan-disclosure profile-table">
         <summary>Half-hour schedule</summary>
         <div role="region" tabIndex={0} aria-label="Daily schedule details">
           <table>

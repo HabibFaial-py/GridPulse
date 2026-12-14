@@ -148,7 +148,7 @@ No environment variable or external credential is required locally. Use `service
 ## Planned hosting
 
 - Deploy `apps/web` on Vercel and set the public Render API origin before building. Vercel Hobby is intended for personal, non-commercial use and has plan limits. [Vercel Hobby plan](https://vercel.com/docs/plans/hobby).
-- Deploy `services/api` on a Render Python web service. Use a locked uv install and bind Uvicorn to `0.0.0.0` on Render's assigned port. Keep the web-origin allowlist narrow and check `/health`. Free instances have operational limitations, including idle spin-down. [Render free services](https://render.com/docs/free).
+- Deploy the Docker web service defined in `render.yaml`, with root `services/api` and health check `/health`. The image uses the uv lockfile, binds to `0.0.0.0` on Render's assigned port and includes one worker and one analysis slot. Keep the web-origin allowlist narrow. Free instances have operational limitations, including idle spin-down. [Render Docker](https://render.com/docs/docker) · [Render free services](https://render.com/docs/free).
 - Plan for Supabase Auth and Postgres with row-level security and reviewed migrations. Store provider credentials on the backend.
 - Configure Brevo and the scheduler using the launch runbook. Validate the
   weather API terms, email quotas and user opt-in before enabling daily plans.

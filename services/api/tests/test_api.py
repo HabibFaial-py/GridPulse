@@ -175,3 +175,29 @@ async def test_body_limit_and_configuration_validation(client: httpx.AsyncClient
     assert (await client.post("/api/v1/configuration/validate", json={})).status_code == 204
     invalid = await client.post("/api/v1/configuration/validate", json={"midnight_soc": 0.1})
     assert invalid.status_code == 422
+
+
+@pytest.mark.anyio
+async def test_partial_body_times_out(client: httpx.AsyncClient, monkeypatch) -> None:
+    import asyncio
+
+    monkeypatch.setattr("gridpulse.api.limits.BODY_TIMEOUT_SECONDS", 0.01)
+
+    async def unfinished_body():
+        yield b"{"
+        await asyncio.sleep(60)
+
+    response = await client.post("/api/v1/configuration/validate", content=unfinished_body())
+    assert response.status_code == 408
+    assert response.json()["error"]["code"] == "body_timeout"
+
+
+@pytest.mark.anyio
+async def test_write_request_rate_limit(client: httpx.AsyncClient) -> None:
+    path = "/api/v1/configuration/validate"
+    for _ in range(45):
+        assert (await client.post(path, json={})).status_code == 204
+    limited = await client.post(path, json={})
+    assert limited.status_code == 429
+    assert limited.headers["Retry-After"] == "60"
+    assert (await client.get("/health")).status_code == 200

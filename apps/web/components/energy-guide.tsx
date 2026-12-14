@@ -2,7 +2,6 @@
 
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { z } from "zod";
-import { cloud } from "../lib/workspace";
 
 const suggestions = [
   ["net_billing", "How does net billing differ for new and existing agreements?"],
@@ -25,12 +24,11 @@ const citationSchema = z.object({
   note: z.string(),
 });
 const answerSchema = z.object({
-  mode: z.enum(["retrieval", "gemini", "abstained"]),
+  mode: z.enum(["retrieval", "abstained"]),
   language: z.enum(["en", "ur"]),
   reviewed_on: z.string(),
   archive: z.boolean(),
   message: z.string().nullable(),
-  provider_notice: z.string().optional(),
   answer: z.array(z.object({
     citation_id: z.string(),
     text: z.string(),
@@ -42,11 +40,9 @@ const answerSchema = z.object({
 );
 type GuideAnswer = z.infer<typeof answerSchema>;
 
-async function ask(path: string, input: object, signal: AbortSignal) {
+async function ask(input: object, signal: AbortSignal) {
   const base = process.env.NEXT_PUBLIC_API_BASE_URL || "http://127.0.0.1:8000";
-  const url = path === "account"
-    ? "/api/cloud/guide/answer"
-    : new URL("/api/v1/guide/search", base);
+  const url = new URL("/api/v1/guide/search", base);
   const response = await fetch(url, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
@@ -94,27 +90,17 @@ function Sources({ answer }: { answer: GuideAnswer }) {
   );
 }
 
-export function EnergyGuide({ signedIn }: { signedIn: boolean }) {
+export function EnergyGuide() {
   const [question, setQuestion] = useState("");
   const [template, setTemplate] = useState<Template | null>(null);
   const [result, setResult] = useState<GuideAnswer | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
-  const [canUseGemini, setCanUseGemini] = useState(false);
-  const [eligible, setEligible] = useState(false);
   const pending = useRef<AbortController | null>(null);
   const input = useRef<HTMLTextAreaElement>(null);
   const answerHeading = useRef<HTMLHeadingElement>(null);
 
-  useEffect(() => {
-    let live = true;
-    if (signedIn) {
-      void cloud<{ gemini: boolean }>("copilot/capabilities")
-        .then((capabilities) => { if (live) setCanUseGemini(capabilities.gemini === true); })
-        .catch(() => {});
-    }
-    return () => { live = false; pending.current?.abort(); };
-  }, [signedIn]);
+  useEffect(() => () => pending.current?.abort(), []);
 
   function reset() {
     pending.current?.abort();
@@ -124,7 +110,6 @@ export function EnergyGuide({ signedIn }: { signedIn: boolean }) {
     setQuestion("");
     setTemplate(null);
     setResult(null);
-    setEligible(false);
     input.current?.focus();
   }
 
@@ -138,17 +123,7 @@ export function EnergyGuide({ signedIn }: { signedIn: boolean }) {
     setResult(null);
     const fixed = template && suggestions.some(([id, text]) => id === template && text === question) ? template : null;
     try {
-      let next;
-      if (fixed && canUseGemini && eligible) {
-        try {
-          next = await ask("account", { template: fixed, eligible: true }, controller.signal);
-        } catch {
-          next = await ask("search", { template: fixed }, controller.signal);
-          next.provider_notice = "Gemini is unavailable. Showing locally reviewed notes.";
-        }
-      } else {
-        next = await ask("search", fixed ? { template: fixed } : { question }, controller.signal);
-      }
+      const next = await ask(fixed ? { template: fixed } : { question }, controller.signal);
       if (pending.current !== controller) return;
       setResult(next);
       requestAnimationFrame(() => answerHeading.current?.focus());
@@ -168,7 +143,7 @@ export function EnergyGuide({ signedIn }: { signedIn: boolean }) {
     <section className="energy-guide">
       <header>
         <h1>Energy Guide</h1>
-        <p>Find answers about electricity bills, solar and energy rules in Pakistan, with links to the official sources.</p>
+        <p>Search reviewed sources on electricity bills, solar and energy rules in Pakistan.</p>
       </header>
       <form onSubmit={submit}>
         <label htmlFor="energy-question">What would you like to know?</label>
@@ -179,12 +154,6 @@ export function EnergyGuide({ signedIn }: { signedIn: boolean }) {
         <p className="profile-note" id="energy-guide-hint">
           Ask in English, Urdu or Roman Urdu. Leave out account numbers and personal details.
         </p>
-        {canUseGemini && template && (
-          <label>
-            <input type="checkbox" checked={eligible} disabled={busy} onChange={(event) => setEligible(event.target.checked)} />{" "}
-            I meet the Gemini evaluator requirements and want it to arrange these public source notes
-          </label>
-        )}
         <div className="link-row">
           <button className="primary-action" type="submit" disabled={busy || question.trim().length < 3}>Search official sources</button>
           {(question || result || error) && <button className="text-action" type="button" onClick={reset}>Clear question</button>}
@@ -195,10 +164,9 @@ export function EnergyGuide({ signedIn }: { signedIn: boolean }) {
       {result && (
         <section className="energy-guide-result">
           <h2 ref={answerHeading} tabIndex={-1}>
-            {result.mode === "abstained" ? "Answer unavailable" : result.mode === "gemini" ? "Source answer arranged by Gemini" : "Answer from reviewed sources"}
+            {result.mode === "abstained" ? "Answer unavailable" : "Answer from reviewed sources"}
           </h2>
           <p className="profile-note">Sources reviewed {result.reviewed_on}{result.archive ? " · Archive material for historical reference" : ""}.</p>
-          {result.provider_notice && <p role="status">{result.provider_notice}</p>}
           {result.message && <p lang={result.language} dir="auto">{result.message}</p>}
           {result.answer.map((part) => {
             const index = result.citations.findIndex((source) => source.id === part.citation_id);

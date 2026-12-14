@@ -1,11 +1,13 @@
 """Bound public request bodies and request rates without external infrastructure."""
 
+import asyncio
 from collections import OrderedDict
 from time import monotonic
 
 from gridpulse.api.errors import error_response
 
 MAX_BODY = 65536
+BODY_TIMEOUT_SECONDS = 10
 
 
 class RequestLimits:
@@ -45,21 +47,30 @@ class RequestLimits:
         if method in {"POST", "PATCH", "PUT"}:
             size = 0
             chunks = []
-            while True:
-                message = await receive()
-                if message["type"] == "http.disconnect":
-                    return
-                chunk = message.get("body", b"")
-                size += len(chunk)
-                if size > MAX_BODY:
-                    await error_response(413, "body_too_large", "Request exceeds 64 KiB.")(
-                        scope, receive, send
-                    )
-                    return
-                if chunk:
-                    chunks.append(chunk)
-                if not message.get("more_body", False):
-                    break
+            try:
+                async with asyncio.timeout(BODY_TIMEOUT_SECONDS):
+                    while True:
+                        message = await receive()
+                        if message["type"] == "http.disconnect":
+                            return
+                        chunk = message.get("body", b"")
+                        size += len(chunk)
+                        if size > MAX_BODY:
+                            break
+                        if chunk:
+                            chunks.append(chunk)
+                        if not message.get("more_body", False):
+                            break
+            except TimeoutError:
+                await error_response(408, "body_timeout", "Request body took too long.")(
+                    scope, receive, send
+                )
+                return
+            if size > MAX_BODY:
+                await error_response(413, "body_too_large", "Request exceeds 64 KiB.")(
+                    scope, receive, send
+                )
+                return
             sent = False
 
             async def bounded_receive():

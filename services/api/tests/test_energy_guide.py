@@ -81,7 +81,7 @@ def test_routes_work_without_credentials():
     )
 
 
-def test_public_template_only_quota_and_citation_validation():
+def test_public_template_only_quota_and_citation_validation(monkeypatch):
     class Cloud:
         configured = True
         permitted = True
@@ -121,6 +121,10 @@ def test_public_template_only_quota_and_citation_validation():
     state.provider_factory = lambda _: provider
     client = TestClient(app, headers={"Authorization": "Bearer test"})
     payload = {"template": "net_billing", "eligible": True}
+    reviewed = client.post(PUBLIC, json={"template": "net_billing"}).json()
+    assert client.post(APPROVED, json=payload).json() == reviewed
+    assert not provider.seen and cloud.used == 0
+    monkeypatch.setattr("gridpulse.api.guide.GUIDE_GEMINI_ENABLED", True)
     assert (
         client.post(APPROVED, json=payload | {"question": "private bill 0123456789"}).status_code
         == 422
@@ -135,8 +139,17 @@ def test_public_template_only_quota_and_citation_validation():
     assert row["answer"][0]["citation_id"] == "saved-agreements"
     assert len(provider.seen) == cloud.used == 1
     assert "0123456789" not in str(provider.seen)
-    provider.chosen = ["invented-id", "net-billing"]
-    assert client.post(APPROVED, json=payload).json()["mode"] == "retrieval"
+    for invalid in (
+        ["invented-id", "net-billing"],
+        ["net-billing"],
+        ["net-billing", "net-billing"],
+        [None, "net-billing"],
+        "net-billing",
+    ):
+        provider.chosen = invalid
+        fallback = client.post(APPROVED, json=payload).json()
+        assert fallback["mode"] == "retrieval"
+        assert fallback["answer"] == reviewed["answer"]
     cloud.permitted = False
     assert "limit" in client.post(APPROVED, json=payload).json()["provider_notice"]
-    assert len(provider.seen) == 2
+    assert len(provider.seen) == 6

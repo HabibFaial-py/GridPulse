@@ -1,6 +1,13 @@
 import { NextRequest, NextResponse } from "next/server";
 import { afterSignIn, supabaseServer } from "../../../lib/supabase-server";
 
+function callbackRedirect(request: NextRequest, path: string) {
+  const response = NextResponse.redirect(new URL(path, request.url));
+  response.headers.set("Cache-Control", "private, no-store");
+  response.headers.set("Referrer-Policy", "no-referrer");
+  return response;
+}
+
 export async function GET(request: NextRequest) {
   const client = await supabaseServer();
   const params = request.nextUrl.searchParams;
@@ -18,14 +25,7 @@ export async function GET(request: NextRequest) {
           type: type as "email" | "signup" | "recovery",
         });
     if (!error)
-      return NextResponse.redirect(
-        new URL(
-          recovery ? "/auth/reset" : await afterSignIn(client),
-          request.url,
-        ),
-      );
+      return callbackRedirect(request, recovery ? "/auth/reset" : await afterSignIn(client));
   }
-  return NextResponse.redirect(
-    new URL("/login?message=verification", request.url),
-  );
+  return callbackRedirect(request, "/login?message=verification");
 }

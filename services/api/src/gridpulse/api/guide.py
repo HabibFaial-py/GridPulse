@@ -17,6 +17,8 @@ from gridpulse.knowledge.retrieval import TEMPLATES, Template, answer, apply_sel
 from gridpulse.repositories.supabase import CloudError
 
 router = APIRouter(prefix="/api/v1", tags=["Energy Guide"])
+# The initial release serves reviewed sources directly while live assembly is unresolved.
+GUIDE_GEMINI_ENABLED = False
 Question = Annotated[str, StringConstraints(strip_whitespace=True, min_length=3, max_length=360)]
 
 
@@ -65,7 +67,7 @@ async def approved_answer(
     state = request.app.state
     repo, _, user = account
     result = await local_result(template=inputs.template)
-    if result["mode"] == "abstained":
+    if not GUIDE_GEMINI_ENABLED or result["mode"] == "abstained":
         return result
     if not inputs.eligible or not capabilities(state.settings, user)["gemini"]:
         return {

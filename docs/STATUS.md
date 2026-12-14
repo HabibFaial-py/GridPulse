@@ -2,6 +2,12 @@
 
 ## V2.5 · Energy Guide and major feature freeze
 
+- S5.1 verified hosted login, refresh-token use, redirects, synthetic household and analysis persistence, API bill CRUD, and SmartScan save for Account B. Synthetic fixtures were cleaned up and authenticated browser contexts closed. Account A's hosted provider returned `invalid_credentials`. Bidirectional isolation and inbox verification remain open. See `docs/STABILIZATION.md`.
+
+- S4.2 added API body-read deadlines and privacy headers on Auth callbacks. Browser smoke checks covered guest redirects, CORS, and scheduler rejection. A disposable PostgreSQL fixture passed owner-scoped bill CRUD, shared Copilot quota, plan confirmation and notification preference tests. The prior Linux API image passed a constrained offline smoke test at 181.2 MiB peak RSS. Hosted two-account testing and Brevo sender access remain open. Evidence and priorities are in `docs/STABILIZATION.md`.
+
+- Energy Guide ships with citation-backed retrieval. Two quota-gated plain-generation attempts fell back, including an upstream HTTP 400 with Copilot's output cap. The optional Guide pathway was disabled before quota reservation. See `docs/STABILIZATION.md` for sanitized timings.
+
 - Published a local, read-only SQLite FTS5 index with 28 reviewed notes from
   21 official sources. The 96 KiB index and source manifests are in the Python
   wheel. Raw acquisitions, extracted text and OCR results stay in the ignored
@@ -21,6 +27,36 @@
   working set for the shared API process.
 - Major feature development is frozen. Source maintenance, hosted verification
   and UX follow-ups are in the [stabilization backlog](ENERGY_GUIDE.md#stabilization-backlog).
+- The 13 December S1 Playwright audit used Chrome at 1440 and 390 px against
+  the local web app and API. Health checks returned HTTP 200. Browser runs
+  covered guest planning, a 48-interval schedule, scenarios, Copilot, SmartScan,
+  investment comparison, Guide citations and an email preview. The browser
+  retained its previous plan during an injected HTTP 503. The
+  [audit report](STABILIZATION.md) records one P1 stale forecast result, six
+  P2 findings and the limits on authenticated checks.
+- S2 resolved all seven audit findings and protected returning guest households
+  from the default setup form. Playwright verified 1440 and 390 px layouts,
+  delayed forecast responses, guest routing, and live local scenario and
+  investment comparisons. Web typecheck and lint passed, as did 18 Vitest tests
+  and six focused API tests on Python 3.12. See the [S2 results](STABILIZATION.md#s2-resolutions--13-december-2026).
+- S3 simplified the household planning interface. Playwright verified responsive
+  layouts, guest persistence, navigation, live planning and comparisons,
+  SmartScan correction and Guide citations. Web typecheck, lint, 18 Vitest tests
+  and one production build passed. See the [S3 audit and screenshots](STABILIZATION.md#s3-consumer-interface-refinement--14-december-2026).
+- S4.1 verified the hosted Supabase Auth project and dry-ran two pending
+  Copilot and SmartScan migrations. The Linux Docker build, non-root package smoke,
+  Next.js production build and 32 focused API tests passed. Public-reference
+  Copilot and Guide retrieval passed locally. The user approved the two
+  production migrations. After Docker storage was relocated, the five-file
+  backup on D: passed offline validation. The dry run matched only the approved
+  migrations, which were applied. Production history, RLS, RPC grants and
+  six existing Auth and household table fingerprints passed verification.
+  Recovery steps, authorized test accounts and Gemini configuration are in the
+  [S4.1 integration checklist](STABILIZATION.md#s41-cloud-configuration-and-activation--14-december-2026).
+- The local API completed an authenticated Gemini reference investigation and
+  follow-up. Supabase persisted five attempts and blocked further generation
+  under a temporary local cap. Two live Guide attempts fell back to reviewed
+  citations. The configured API caps were restored after the check.
 
 ## V2.4 · Historical simulation and solar investment
 

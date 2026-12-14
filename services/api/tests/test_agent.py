@@ -148,7 +148,7 @@ def test_adaptive_investigation():
     assert db.attempts == 2
 
 
-def test_provider_boundary():
+def test_provider_boundary(monkeypatch):
     c, state, db = setup()
     seen = []
 
@@ -170,6 +170,14 @@ def test_provider_boundary():
 
     def post(**opts):
         return c.post(PRIVATE + "turns", json={**body, **opts})
+
+    async def non_evaluator(_token):
+        return uuid4()
+
+    with monkeypatch.context() as patch:
+        patch.setattr(db, "user", non_evaluator)
+        assert post().status_code == 403
+        assert db.attempts == 0 and not seen
 
     assert post(installation_id=str(HOME)).status_code == 403
     assert post(eligible=False).status_code == 403

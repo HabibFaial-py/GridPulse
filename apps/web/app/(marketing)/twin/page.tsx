@@ -1,4 +1,5 @@
-import { Twin } from "../../../components/twin";
+import { redirect } from "next/navigation";
+
 export default function Page() {
-  return <Twin />;
+  redirect("/dashboard");
 }

@@ -1,14 +1,5 @@
-﻿import {
-  CostCalculator,
-  OutagePlanner,
-} from "../../../components/outage-planner";
-import { accountMode } from "../../../lib/supabase-server";
+import { redirect } from "next/navigation";
 
-export default async function Page() {
-  return (
-    <>
-      <OutagePlanner mode={await accountMode()} calculator />
-      <CostCalculator />
-    </>
-  );
+export default function Page() {
+  redirect("/outage");
 }

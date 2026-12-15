@@ -60,10 +60,12 @@ export function OutagePlanner({
       </h1>
       {error && (
         <p role="alert" className="notice card">
-          {error} You can still use the calculator below.
+          {error} {mode !== "account" && "You can still use the calculator below."}
         </p>
       )}
-      {state || error ? (
+      {mode === "account" && (state || error) && !selected ? (
+        <p className="notice card">Your saved household is unavailable. <Link href="/household">Open My household</Link> to review your settings.</p>
+      ) : state || error ? (
         <OutageInputs
           key={householdKey}
           configuration={selected?.configuration ?? defaultConfig}

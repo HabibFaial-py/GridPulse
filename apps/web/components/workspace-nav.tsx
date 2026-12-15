@@ -5,60 +5,41 @@ import { usePathname } from "next/navigation";
 import { EnergyIcon, type EnergyIconName } from "./energy-icon";
 
 type Destination = [string, string, EnergyIconName];
-const primary: Destination[] = [
-  ["/dashboard", "Home", "home"],
-  ["/outage", "Backup", "battery"],
-  ["/schedule", "My Plan", "plan"],
-  ["/household", "My Home", "grid"],
-];
-const advanced: [string, Destination[]][] = [
-  ["Energy tools", [
-    ["/investment", "Solar Investment Planner", "sun"],
-    ["/bills", "Electricity bills", "grid"],
+const groups: [string, Destination[]][] = [
+  ["Your home", [
+    ["/dashboard", "Overview", "home"],
+    ["/schedule", "Energy planner", "plan"],
+    ["/outage", "Backup planner", "battery"],
+    ["/household", "My household", "grid"],
+    ["/bills", "Bills & SmartScan", "grid"],
+  ]],
+  ["Intelligence", [
+    ["/energy-guide", "Energy chatbot", "sun"],
     ["/energy-copilot", "AI Copilot", "plan"],
-    ["/what-if", "What-If Lab", "sliders"],
+    ["/investment", "Solar investment", "sun"],
+    ["/what-if", "Compare scenarios", "sliders"],
   ]],
-  ["Insights and knowledge", [
-    ["/copilot", "Daily Briefing", "bell"],
-    ["/risk", "Outage risk analysis", "battery"],
+  ["Account", [
     ["/history", "Plan history", "history"],
-    ["/energy-guide", "Energy Guide", "sun"],
-    ["/twin", "Reference home", "sun"],
-  ]],
-  ["Preferences", [
-    ["/settings", "App Settings", "settings"],
-    ["/account", "My Account", "home"],
+    ["/settings", "Settings", "settings"],
+    ["/account", "My account", "home"],
   ]],
 ];
 
 export function WorkspaceNav() {
   const path = usePathname();
-  function link([href, name, icon]: Destination) {
-    const active =
-      path === href || (href === "/household" && path === "/onboarding");
-    return (
-      <Link href={href} key={href} aria-current={active ? "page" : undefined}>
-        <EnergyIcon name={icon} />
-        <span>{name}</span>
-      </Link>
-    );
-  }
   return (
-    <>
-      <nav className="app-primary" aria-label="Main app navigation">
-        {primary.map(link)}
-      </nav>
-      <details className="app-more" key={path}>
-        <summary>More</summary>
-        <nav aria-label="More app pages">
-          {advanced.map(([label, destinations]) => (
-            <div className="app-more-group" key={label} role="group" aria-label={label}>
-              <p aria-hidden="true">{label}</p>
-              {destinations.map(link)}
-            </div>
+    <nav className="gp-nav" aria-label="Main navigation">
+      {groups.map(([label, destinations]) => (
+        <div className="gp-nav-group" key={label} role="group" aria-label={label}>
+          <p>{label}</p>
+          {destinations.map(([href, name, icon]) => (
+            <Link href={href} key={href} aria-current={path === href || (href === "/household" && path === "/onboarding") ? "page" : undefined}>
+              <EnergyIcon name={icon} /><span>{name}</span>
+            </Link>
           ))}
-        </nav>
-      </details>
-    </>
+        </div>
+      ))}
+    </nav>
   );
 }

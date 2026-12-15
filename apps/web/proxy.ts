@@ -2,14 +2,28 @@ import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 import { authConfig, authCookieOptions } from "./lib/auth-config";
 
+const workspacePaths = [
+  "/dashboard", "/copilot", "/energy-copilot", "/energy-guide", "/bills",
+  "/onboarding", "/household", "/schedule", "/outage", "/investment",
+  "/what-if", "/risk", "/history", "/historical-performance", "/settings", "/account",
+];
+function within(path: string, root: string) {
+  return path === root || path.startsWith(root + "/");
+}
+
 export async function proxy(request: NextRequest) {
+  const path = request.nextUrl.pathname;
+  const workspace = workspacePaths.some((root) => within(path, root));
+  const unavailable = () => workspace
+    ? NextResponse.redirect(new URL("/login", request.url))
+    : NextResponse.next();
   let config;
   try {
     config = authConfig();
   } catch {
-    return NextResponse.next();
+    return unavailable();
   }
-  if (!config) return NextResponse.next();
+  if (!config) return unavailable();
   let response = NextResponse.next({ request });
   const supabase = createServerClient(config.url, config.key, {
     cookieOptions: authCookieOptions,
@@ -26,7 +40,18 @@ export async function proxy(request: NextRequest) {
       },
     },
   });
-  await supabase.auth.getClaims();
+  const { data } = await supabase.auth.getClaims();
+  function go(destination: string) {
+    const next = NextResponse.redirect(new URL(destination, request.url));
+    for (const cookie of response.cookies.getAll()) next.cookies.set(cookie);
+    next.headers.set("Cache-Control", "private, no-store");
+    return next;
+  }
+  if (workspace && !data?.claims?.sub) return go("/login");
+  if (workspace && !["/onboarding", "/account", "/settings"].some((root) => within(path, root))) {
+    const { data: homes, error } = await supabase.from("household_installations").select("id").limit(1);
+    if (!error && homes?.length === 0) return go("/onboarding");
+  }
   response.headers.set("Cache-Control", "private, no-store");
   return response;
 }
@@ -36,6 +61,10 @@ export const config = {
     "/dashboard/:path*",
     "/copilot",
     "/energy-copilot",
+    "/energy-guide",
+    "/outage",
+    "/investment",
+    "/historical-performance",
     "/bills",
     "/onboarding",
     "/household",

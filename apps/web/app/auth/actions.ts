@@ -13,7 +13,7 @@ export async function authenticate(
 ): Promise<string> {
   const client = await supabaseServer();
   if (!client)
-    return "Accounts are unavailable in this installation. Continue as a guest.";
+    return "Account access is temporarily unavailable. Please try again later.";
   const email = String(form.get("email") ?? "").trim();
   const password = String(form.get("password") ?? "");
   if (email.length > 254 || password.length > 256)
@@ -78,5 +78,5 @@ export async function logout() {
     const { error } = await client.auth.signOut({ scope: "local" });
     if (error) redirect("/account?logout=error");
   }
-  redirect("/");
+  redirect("/login");
 }

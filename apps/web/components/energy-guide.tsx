@@ -90,104 +90,118 @@ function Sources({ answer }: { answer: GuideAnswer }) {
   );
 }
 
+type Exchange = { id: string; question: string; answer: GuideAnswer };
+
 export function EnergyGuide() {
   const [question, setQuestion] = useState("");
-  const [template, setTemplate] = useState<Template | null>(null);
-  const [result, setResult] = useState<GuideAnswer | null>(null);
-  const [busy, setBusy] = useState(false);
+  const [thread, setThread] = useState<Exchange[]>([]);
+  const [waiting, setWaiting] = useState("");
   const [error, setError] = useState("");
   const pending = useRef<AbortController | null>(null);
   const input = useRef<HTMLTextAreaElement>(null);
-  const answerHeading = useRef<HTMLHeadingElement>(null);
+  const end = useRef<HTMLDivElement>(null);
+  const busy = Boolean(waiting);
 
   useEffect(() => () => pending.current?.abort(), []);
+  useEffect(() => {
+    if (thread.length || waiting) end.current?.scrollIntoView({ block: "nearest" });
+  }, [thread, waiting]);
 
-  function reset() {
+  function cancel() {
     pending.current?.abort();
     pending.current = null;
-    setBusy(false);
-    setError("");
+    setWaiting("");
+  }
+
+  function reset() {
+    cancel();
+    setThread([]);
     setQuestion("");
-    setTemplate(null);
-    setResult(null);
+    setError("");
     input.current?.focus();
   }
 
-  async function submit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    if (busy || question.trim().length < 3) return;
+  async function send(text: string, template?: Template) {
+    const trimmed = text.trim();
+    if (pending.current || trimmed.length < 3 || trimmed.length > 360) return;
     const controller = new AbortController();
     pending.current = controller;
-    setBusy(true);
+    setWaiting(trimmed);
     setError("");
-    setResult(null);
-    const fixed = template && suggestions.some(([id, text]) => id === template && text === question) ? template : null;
+    setQuestion(trimmed);
     try {
-      const next = await ask(fixed ? { template: fixed } : { question }, controller.signal);
+      const result = await ask(template ? { template } : { question: trimmed }, controller.signal);
       if (pending.current !== controller) return;
-      setResult(next);
-      requestAnimationFrame(() => answerHeading.current?.focus());
+      setThread((current) => [...current, { id: crypto.randomUUID(), question: trimmed, answer: result }].slice(-20));
+      setQuestion("");
     } catch (cause) {
-      if (!controller.signal.aborted) {
-        setError(cause instanceof Error ? cause.message : "The guide is temporarily unavailable.");
-      }
+      if (!controller.signal.aborted && pending.current === controller)
+        setError(cause instanceof Error ? cause.message : "Could not retrieve an answer. Try again.");
     } finally {
       if (pending.current === controller) {
         pending.current = null;
-        setBusy(false);
+        setWaiting("");
+        input.current?.focus();
       }
     }
   }
 
+  function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    void send(question);
+  }
+
   return (
-    <section className="energy-guide">
-      <header>
-        <h1>Energy Guide</h1>
-        <p>Search reviewed sources on electricity bills, solar and energy rules in Pakistan.</p>
+    <section className="energy-guide gp-chat">
+      <header className="gp-chat-header">
+        <div><p className="gp-eyebrow">ENERGY KNOWLEDGE</p><h1>Energy chatbot</h1><p>Ask about Pakistani electricity bills, solar, backup and regulations.</p></div>
+        <button className="secondary-action" type="button" onClick={reset}>New chat</button>
       </header>
-      <form onSubmit={submit}>
-        <label htmlFor="energy-question">What would you like to know?</label>
-        <textarea id="energy-question" ref={input} dir="auto" minLength={3} maxLength={360}
-          required value={question} disabled={busy} aria-describedby="energy-guide-hint"
-          placeholder="For example, how do I dispute a wrong meter reading?"
-          onChange={(event) => { setQuestion(event.target.value); setTemplate(null); }} />
-        <p className="profile-note" id="energy-guide-hint">
-          Ask in English, Urdu or Roman Urdu. Leave out account numbers and personal details.
-        </p>
-        <div className="link-row">
-          <button className="primary-action" type="submit" disabled={busy || question.trim().length < 3}>Search official sources</button>
-          {(question || result || error) && <button className="text-action" type="button" onClick={reset}>Clear question</button>}
+      <div className="gp-chat-thread" aria-label="Conversation">
+        {!thread.length && !waiting && (
+          <div className="gp-chat-welcome">
+            <h2>What would you like to know?</h2>
+            <p>Get answers from reviewed sources with links you can check.</p>
+            <div className="gp-chat-starters">
+              {suggestions.map(([id, text]) => (
+                <button type="button" key={id} onClick={() => void send(text, id)}>{text}</button>
+              ))}
+            </div>
+          </div>
+        )}
+        {thread.map(({ id, question: asked, answer }) => (
+          <div className="gp-chat-exchange" key={id}>
+            <div className="gp-chat-user" dir="auto"><span>You</span><p>{asked}</p></div>
+            <article className="gp-chat-answer" aria-label="Energy Guide answer">
+              <h2>Energy Guide</h2>
+              {answer.message && <p lang={answer.language} dir="auto">{answer.message}</p>}
+              {answer.answer.map((part) => {
+                const index = answer.citations.findIndex((source) => source.id === part.citation_id);
+                const source = answer.citations[index];
+                return <p key={part.citation_id} lang={part.language} dir="auto">{part.text} <a href={source.url} target="_blank" rel="noopener noreferrer" aria-label={"Source " + (index + 1) + ": " + source.title}>[{index + 1}]</a></p>;
+              })}
+              {answer.mode === "abstained" && !answer.message && <p>No reviewed answer is available for this question.</p>}
+              <p className="profile-note">Reviewed {answer.reviewed_on}{answer.archive ? " · Historical archive" : ""}</p>
+              {answer.citations.length > 0 && <Sources answer={answer} />}
+            </article>
+          </div>
+        ))}
+        {waiting && <div className="gp-chat-exchange"><div className="gp-chat-user" dir="auto"><span>You</span><p>{waiting}</p></div><p role="status" className="gp-chat-answer">Checking reviewed sources…</p></div>}
+        <div ref={end} />
+      </div>
+      <form className="gp-chat-compose" onSubmit={submit}>
+        {error && <p role="alert">{error}</p>}
+        <label className="sr-only" htmlFor="energy-question">Your question</label>
+        <textarea id="energy-question" ref={input} dir="auto" rows={2} minLength={3} maxLength={360} required value={question}
+          disabled={busy} placeholder="Ask about electricity bills, net billing or solar…" onChange={(event) => setQuestion(event.target.value)}
+          onKeyDown={(event) => { if (event.key === "Enter" && !event.shiftKey && !event.nativeEvent.isComposing) { event.preventDefault(); void send(question); } }} />
+        <div className="gp-chat-compose-row">
+          <p className="profile-note">English, Urdu or Roman Urdu. Questions are retrieved independently; include the subject in follow-ups. No personal details.</p>
+          {busy ? <button type="button" className="secondary-action" onClick={cancel}>Cancel</button> :
+            <button type="submit" className="primary-action" disabled={question.trim().length < 3}>Send question</button>}
         </div>
       </form>
-      {busy && <p role="status">Looking up official sources…</p>}
-      {error && <p role="alert">{error}</p>}
-      {result && (
-        <section className="energy-guide-result">
-          <h2 ref={answerHeading} tabIndex={-1}>
-            {result.mode === "abstained" ? "Answer unavailable" : "Answer from reviewed sources"}
-          </h2>
-          <p className="profile-note">Sources reviewed {result.reviewed_on}{result.archive ? " · Archive material for historical reference" : ""}.</p>
-          {result.message && <p lang={result.language} dir="auto">{result.message}</p>}
-          {result.answer.map((part) => {
-            const index = result.citations.findIndex((source) => source.id === part.citation_id);
-            const source = result.citations[index];
-            return (
-              <p key={part.citation_id} lang={part.language} dir="auto">
-                {part.text} <a href={source.url} aria-label={"Source " + (index + 1) + ": " + source.title}>[{index + 1}]</a>
-              </p>
-            );
-          })}
-          {result.citations.length > 0 && <Sources answer={result} />}
-        </section>
-      )}
-      <ul className="energy-guide-example-list" aria-label="Suggested questions">
-        {suggestions.map(([id, text]) => (
-          <li key={id}>
-            <button className="text-action" type="button" disabled={busy}
-              onClick={() => { setQuestion(text); setTemplate(id); setError(""); setResult(null); input.current?.focus(); }}>{text}</button>
-          </li>
-        ))}
-      </ul>
+      <p className="profile-note">Source-backed retrieval · not a generative model. Chat history stays in this page session.</p>
     </section>
   );
 }

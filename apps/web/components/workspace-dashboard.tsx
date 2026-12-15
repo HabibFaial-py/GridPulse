@@ -273,22 +273,37 @@ export function WorkspaceDashboard({
             <Link href="/onboarding" className="primary-action">
               Set up my home <EnergyIcon name="arrow" />
             </Link>
-            <Link href="/outage" className="secondary-action">
-              Check my backup
-            </Link>
+ 
           </div>
           <p className="profile-note">
             {mode === "account"
               ? "Your household is saved to your account."
               : "Guest plans and household details stay on this device."}
           </p>
-          <Link className="text-action" href="/twin">
-            See an example home
-          </Link>
+ 
         </section>
       )}
       {home && (
         <>
+          {view === "dashboard" && (
+            <section className="gp-overview" aria-label="Your energy summary">
+              <div className="gp-overview-top">
+                <div><p className="gp-eyebrow">YOUR HOUSEHOLD</p><h2>{home.name}</h2><p>Manage your energy using your saved equipment and electricity settings.</p></div>
+                <Link href="/household" className="secondary-action">Edit household</Link>
+              </div>
+              <div className="gp-metrics">
+                <div><span>Solar capacity</span><strong>{home.configuration.solar.rated_dc_kw} kW</strong></div>
+                <div><span>Battery capacity</span><strong>{home.configuration.battery.capacity_kwh} kWh</strong></div>
+                <div><span>{result ? "Forecast solar for saved plan" : "Household size"}</span><strong>{result ? energy(result.forecast.daily_kwh) : home.household_size + " people"}</strong></div>
+              </div>
+              <div className="gp-task-grid">
+                <Link href="/schedule"><EnergyIcon name="plan" /><strong>Plan energy</strong><span>Schedule appliances</span></Link>
+                <Link href="/outage"><EnergyIcon name="battery" /><strong>Check backup</strong><span>Estimate runtime</span></Link>
+                <Link href="/bills"><EnergyIcon name="grid" /><strong>Scan a bill</strong><span>Manage electricity bills</span></Link>
+                <Link href="/energy-guide"><EnergyIcon name="sun" /><strong>Energy chatbot</strong><span>Ask about bills and solar</span></Link>
+              </div>
+            </section>
+          )}
           {!result && planOptions}
           {busy && (
             <p className="status-surface" role="status">

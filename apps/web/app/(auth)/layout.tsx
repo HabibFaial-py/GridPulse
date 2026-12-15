@@ -1,36 +1,24 @@
-﻿import Image from "next/image";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { PulseMark } from "../../components/energy-icon";
 
 export default function AuthLayout({ children }: { children: ReactNode }) {
   return (
-    <div className="auth-shell">
-      <div className="auth-side">
-        <header className="auth-header">
-          <Link href="/" className="brand consumer-brand">
-            <PulseMark />
-            GridPulse
-          </Link>
-        </header>
-        <main id="content" tabIndex={-1} className="auth-main">
-          {children}
-        </main>
-      </div>
-      <aside className="auth-story" aria-label="About GridPulse">
-        <div className="auth-story-image">
-          <Image
-            src="/images/karachi-rooftop.webp"
-            alt="Illustration of rooftop solar on a Karachi home"
-            fill
-            sizes="(min-width: 861px) 47vw, 1px"
-          />
+    <div className="gp-auth">
+      <aside className="gp-auth-intro">
+        <Link href="/" className="gp-auth-brand"><PulseMark /> GridPulse AI</Link>
+        <div>
+          <p className="gp-eyebrow">YOUR PERSONAL ENERGY WORKSPACE</p>
+          <h2>Make your home&apos;s energy work for you.</h2>
+          <p>Plan around power cuts, understand your electricity bills and make better use of your solar and battery.</p>
+          <div className="gp-auth-features"><span>01 · Plan your energy</span><span>02 · Prepare for outages</span><span>03 · Ask about electricity and solar</span></div>
         </div>
-        <p>Make a plan for the power you have.</p>
-        <small>
-          Plan appliance use and check your backup before an outage.
-        </small>
+        <small>Planning estimates, not live equipment telemetry.</small>
       </aside>
+      <main className="gp-auth-main" id="content" tabIndex={-1}>
+        <Link href="/" className="gp-mobile-brand"><PulseMark /> GridPulse AI</Link>
+        {children}
+      </main>
     </div>
   );
 }

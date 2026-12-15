@@ -48,10 +48,9 @@ export async function proxy(request: NextRequest) {
     return next;
   }
   if (workspace && !data?.claims?.sub) return go("/login");
-  if (workspace && !["/onboarding", "/account", "/settings"].some((root) => within(path, root))) {
-    const { data: homes, error } = await supabase.from("household_installations").select("id").limit(1);
-    if (!error && homes?.length === 0) return go("/onboarding");
-  }
+  // Authentication is mandatory; household setup is not a global route gate.
+  // Household-specific screens show their own empty states, so the guide,
+  // bills and other independent tools remain accessible before setup.
   response.headers.set("Cache-Control", "private, no-store");
   return response;
 }

@@ -64,7 +64,10 @@ export function OutagePlanner({
         </p>
       )}
       {mode === "account" && (state || error) && !selected ? (
-        <p className="notice card">Your saved household is unavailable. <Link href="/household">Open My household</Link> to review your settings.</p>
+        <div className="notice card">
+          <p>{error ? "Your saved household could not be loaded." : "Save your household to estimate battery backup using your own equipment."}</p>
+          <Link href={error ? "/household" : "/onboarding"} className="primary-action">{error ? "Open my household" : "Set up my household"}</Link>
+        </div>
       ) : state || error ? (
         <OutageInputs
           key={householdKey}

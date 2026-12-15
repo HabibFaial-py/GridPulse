@@ -57,14 +57,15 @@ export function Scenario({ mode }: { mode: Mode }) {
       setOpening(false);
     }
   }
-  const home = saved?.household ??
+  const selectedHome = saved?.household ??
     state?.homes.find(
       (h) => h.id === state.preferences.default_installation_id,
     ) ??
-    state?.homes[0] ?? {
-      ...defaultHousehold,
-      name: "Illustrative Karachi setup",
-    };
+    state?.homes[0];
+  const home = selectedHome ?? {
+    ...defaultHousehold,
+    name: "Illustrative Karachi setup",
+  };
   return (
     <section className="dashboard product">
       <h1>What-If Lab</h1>
@@ -101,7 +102,12 @@ export function Scenario({ mode }: { mode: Mode }) {
         </label>
       ) : null}
       {opening && <p role="status">Opening saved comparison…</p>}
-      {state || error ? (
+      {mode === "account" && (state || error) && !selectedHome ? (
+        <div className="card notice">
+          <p>{error ? "Your household could not be loaded." : "Set up your household before comparing energy scenarios."}</p>
+          <Link href={error ? "/household" : "/onboarding"} className="primary-action">{error ? "Open my household" : "Set up my household"}</Link>
+        </div>
+      ) : state || error ? (
         <ScenarioForm
           key={saved?.id ?? home.id ?? "example"}
           home={home}

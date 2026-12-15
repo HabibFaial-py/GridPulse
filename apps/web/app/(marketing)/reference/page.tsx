@@ -1,11 +1,5 @@
-import { ReferenceDashboard } from "../../../components/reference-dashboard";
-import { EnergyAnalysis } from "../../../components/energy-analysis";
+import { redirect } from "next/navigation";
 
 export default function Page() {
-  return (
-    <>
-      <EnergyAnalysis />
-      <ReferenceDashboard />
-    </>
-  );
+  redirect("/dashboard");
 }

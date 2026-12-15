@@ -183,8 +183,7 @@ export function EnergyCopilot({
   const [cap, setCap] = useState<Capabilities>();
   const [homes, setHomes] = useState<Household[]>([]);
   const [home, setHome] = useState("");
-  const [gemini, setGemini] = useState(false);
-  const [eligible, setEligible] = useState(false);
+
   const [synthetic, setSynthetic] = useState(false);
   const [lang, setLang] = useState("auto");
   const [items, setItems] = useState<Exchange[]>([]);
@@ -217,9 +216,13 @@ export function EnergyCopilot({
         if (load.signal.aborted) return;
         setCap(c);
         if (c.private)
-          cloud<Household[]>("installations").then(setHomes, () =>
-            setError("Home lookup failed. Reference mode is available."),
-          );
+          cloud<Household[]>("installations").then((rows) => {
+            if (load.signal.aborted) return;
+            setHomes(rows);
+            setHome((previous) => rows.some((row) => row.id === previous) ? previous : rows[0]?.id ?? "");
+          }, () => {
+            if (!load.signal.aborted) setError("Your household could not be loaded.");
+          });
       },
       () => {
         if (!load.signal.aborted)
@@ -245,7 +248,7 @@ export function EnergyCopilot({
     setGrid("as_planned");
   }
   async function ask(question: string) {
-    if (busy || !question.trim()) return;
+    if (busy || !question.trim() || !home || !cap?.private) return;
     const control = new AbortController();
     controller.current = control;
     const id = crypto.randomUUID();
@@ -282,9 +285,9 @@ export function EnergyCopilot({
           language: lang,
           previous: last?.id,
           synthetic,
-          gemini,
-          eligible,
-          installation_id: home || null,
+          gemini: false,
+          eligible: false,
+          installation_id: home,
           charge: charge === "" ? null : Number(charge),
           completed,
           grid,
@@ -318,7 +321,23 @@ export function EnergyCopilot({
           "What if tomorrow is cloudy?",
           "Propose a plan with a 15 kWh battery.",
         ];
-  const disabled = busy || !cap?.enabled || (gemini && !eligible);
+  const disabled = busy || !cap?.private || !home;
+  if (!cap?.private || !home) return (
+    <section className="dashboard product">
+      <h1>AI Copilot</h1>
+      <p className="notice card" role={error ? "alert" : "status"}>
+        {error || (!cap ? "Loading your Copilot settings…" : !cap.private
+          ? "Personalized Copilot is not enabled yet. Your energy planner and chatbot are available."
+          : "Loading your saved household…")}
+      </p>
+      <div className="link-row">
+        <Link className="primary-action" href="/schedule">Open energy planner</Link>
+        <Link className="secondary-action" href="/energy-guide">Open energy chatbot</Link>
+        <Link className="text-action" href="/household">My household</Link>
+      </div>
+      {error && <button className="secondary-action" onClick={() => { setError(""); setReload((v) => v + 1); }}>Retry</button>}
+    </section>
+  );
   return (
     <section className="dashboard product agent">
       <div className="copilot-heading">
@@ -328,11 +347,7 @@ export function EnergyCopilot({
         )}
       </div>
       <p className="profile-meta">
-        {home
-          ? "Local calculations for " +
-            selected?.name +
-            ". No household data goes to Gemini."
-          : "Ask about a simulated Karachi home. Your saved household stays separate."}
+        Local calculations for {selected?.name}. Your household data stays within GridPulse.
       </p>
       <div className="agent-layout">
         <div id="agent-conversation">
@@ -473,23 +488,10 @@ export function EnergyCopilot({
             <Link href="/bills">View electricity bills</Link>
             <Link href="/household">Scan equipment in My Home</Link>
             <Link href="/investment">Open Solar Investment Planner</Link>
-            {!home && !gemini && cap?.enabled && (
-              <button type="button" className="text-action" disabled={busy}
-                onClick={() => ask("Show the historical solar benchmark")}>
-                Show the historical solar benchmark
-              </button>
-            )}
           </details>
           <details className="agent-settings">
             <summary>Calculation settings</summary>
-            <h2>{home ? selected?.name : "Reference home"}</h2>
-            {!home && (
-              <p>
-                6 kWp solar · 5 kW inverter
-                <br />
-                10 kWh battery · 60% starting charge
-              </p>
-            )}
+            <h2>{selected?.name}</h2>
             {cap?.private && (
               <label>
                 Household
@@ -498,11 +500,9 @@ export function EnergyCopilot({
                   disabled={busy}
                   onChange={(e) => {
                     reset();
-                    setGemini(false);
                     setHome(e.target.value);
                   }}
                 >
-                  <option value="">Reference home</option>
                   {homes.map((h) => (
                     <option key={h.id} value={h.id}>
                       {h.name}
@@ -584,52 +584,7 @@ export function EnergyCopilot({
                 </button>
               </>
             )}
-            {cap?.gemini && !home && (
-              <details>
-                <summary>Professional AI evaluation</summary>
-                <p>
-                  Google may use submitted content for improvement. Only fictional
-                  energy concepts and tool status go to Gemini. Never enter
-                  personal or confidential data.
-                </p>
-                <label>
-                  <input
-                    type="checkbox"
-                    checked={eligible}
-                    onChange={(e) => {
-                      setEligible(e.target.checked);
-                      if (!e.target.checked) {
-                        reset();
-                        setGemini(false);
-                      }
-                    }}
-                  />{" "}
-                  I’m 18 or older, in Pakistan and testing professionally.
-                </label>
-                <label>
-                  <input
-                    type="checkbox"
-                    disabled={!eligible}
-                    checked={gemini}
-                    onChange={(e) => {
-                      reset();
-                      setGemini(e.target.checked);
-                    }}
-                  />{" "}
-                  Use Gemini
-                </label>
-              </details>
-            )}
-            <p>
-              <strong>
-                {gemini ? "Gemini evaluation" : "Local tool selection"}
-              </strong>
-              <br />
-              {gemini
-                ? "Google receives task categories. GridPulse calculates the results."
-                : "GridPulse processes questions on its server without an external AI provider."}{" "}
-              Advisory only.
-            </p>
+            <p>Local tool selection. No household data is sent to an external model. Advisory only.</p>
           </details>
           <Link href="/schedule">Go to My Plan</Link>
         </aside>

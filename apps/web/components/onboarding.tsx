@@ -129,6 +129,7 @@ function Wizard({
     },
   );
   const [quick, setQuick] = useState(!edit);
+  const [confirmedInputs, setConfirmedInputs] = useState(false);
   const [quickOutage, setQuickOutage] = useState(false);
   const [quickStart, setQuickStart] = useState("18:00");
   const [quickEnd, setQuickEnd] = useState("20:00");
@@ -216,6 +217,7 @@ function Wizard({
           : house.configuration,
       };
       if (!payload.name) throw new Error("Give this installation a name.");
+      if (quick && !confirmedInputs) throw new Error("Review and confirm your household estimates first.");
       if (mode === "account") {
         const id = savedId.current;
         const saved = await cloud<Household>(
@@ -317,7 +319,7 @@ function Wizard({
           <fieldset disabled={busy}>
             <legend>Solar and battery</legend>
             <p className="setup-intro">
-              Choose a size or enter your equipment ratings.
+              Enter your own equipment ratings. Presets are starting estimates, not measured data.
             </p>
             <div
               className="setup-presets"
@@ -390,24 +392,7 @@ function Wizard({
             <p className="profile-note">
               Equipment limits and prices start as editable assumptions.
             </p>
-            <div className="link-row">
-              <button className="primary-action">
-                {busy ? "Creating your energy plan…" : "Create energy plan"}
-              </button>
-              <button
-                type="button"
-                className="text-action"
-                onClick={() => {
-                  if (quickOutage) setOutages(quickStart + "-" + quickEnd);
-                  setQuick(false);
-                  setStep(0);
-                  setError("");
-                }}
-              >
-                Advanced setup
-              </button>
-            </div>
-            <details className="setup-part">
+            <details className="setup-part" open>
               <summary>Electricity use, appliances and power cuts</summary>
               <DemandChoice
                 method={c.load.method}
@@ -475,7 +460,7 @@ function Wizard({
                   </div>
                 )}
               </section>
-              <details>
+              <details open>
                 <summary>Home name and typical usage</summary>
                 <div className="plan-inputs">
                   <label>
@@ -510,6 +495,27 @@ function Wizard({
                 </div>
               </details>
             </details>
+            <label className="gp-confirm-inputs">
+              <input type="checkbox" required checked={confirmedInputs} onChange={(event) => setConfirmedInputs(event.target.checked)} />
+              <span>I have reviewed the equipment and electricity estimates for my home.</span>
+            </label>
+            <div className="link-row">
+              <button className="primary-action">
+                {busy ? "Creating your energy plan…" : "Create energy plan"}
+              </button>
+              <button
+                type="button"
+                className="text-action"
+                onClick={() => {
+                  if (quickOutage) setOutages(quickStart + "-" + quickEnd);
+                  setQuick(false);
+                  setStep(0);
+                  setError("");
+                }}
+              >
+                Advanced setup
+              </button>
+            </div>
           </fieldset>
         </form>
         {smartScan}

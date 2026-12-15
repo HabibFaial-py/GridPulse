@@ -40,8 +40,7 @@ export function AuthScreen({
         />
       ) : (
         <p className="auth-feedback" role="status">
-          Account access is unavailable here. You can still create and save a
-          plan on this device as a guest.
+          Account access is temporarily unavailable. Please try again later.
         </p>
       )}
       {action === "login" && configured && (
@@ -59,11 +58,6 @@ export function AuthScreen({
             Sign in
           </Link>
         </p>
-      )}
-      {action !== "reset" && (
-        <Link className="auth-guest" href="/onboarding">
-          Continue as guest
-        </Link>
       )}
     </section>
   );

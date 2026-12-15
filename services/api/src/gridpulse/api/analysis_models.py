@@ -1,5 +1,6 @@
 """Public response contracts for the weather and energy analysis endpoints."""
 
+from datetime import date as CalendarDate
 from typing import Annotated, Literal
 
 from pydantic import AwareDatetime, BaseModel, Field
@@ -22,7 +23,22 @@ class WeatherProfile(BaseModel):
     hourly: list[WeatherHour]
 
 
+class DemandResult(BaseModel):
+    date: CalendarDate
+    source: Literal["manual", "PRECON"]
+    fallback: bool
+    kw: HalfHours
+    daily_kwh: float
+    peak_kw: float
+    lower_kw: HalfHours | None = None
+    upper_kw: HalfHours | None = None
+    version: str | None = None
+    model: str | None = None
+    assumption: str
+
+
 class ForecastResult(BaseModel):
+    demand: DemandResult | None = None
     peak_slots: list[int]
     mode: ProfileKind
     status: Literal["live", "cached", "stale", "synthetic"]

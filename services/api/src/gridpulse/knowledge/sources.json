@@ -1,0 +1,191 @@
+[
+  {
+    "id": "prosumer-251",
+    "title": "NEPRA Prosumer Regulations, 2026 (S.R.O. 251(I)/2026)",
+    "publisher": "NEPRA",
+    "url": "https://nepra.org.pk/Legislation/3-Reg/3.35%20NEPRA%20%20Prosumer%20Regulations%202026/NEPRA%20Prosumer%20Regulations%20%28SRO%20251%28I%292026%29%2009-02-26.PDF",
+    "status": "amended",
+    "published": "2026-02-09",
+    "effective": "2026-02-09"
+  },
+  {
+    "id": "prosumer-547",
+    "title": "Prosumer savings provision amendment (S.R.O. 547(I)/2026)",
+    "publisher": "NEPRA",
+    "url": "https://nepra.org.pk/Legislation/3-Reg/3.35%20NEPRA%20%20Prosumer%20Regulations%202026/S.R.O%20547%281%29%202026%20notification%20amendment%20in%20NEPRA%20%28Prosumer%29%20Regulations%2002-04-2026.PDF",
+    "status": "current",
+    "published": "2026-04-02",
+    "effective": "2026-02-09"
+  },
+  {
+    "id": "prosumer-709",
+    "title": "Prosumer concurrence fees (S.R.O. 709(I)/2026)",
+    "publisher": "NEPRA",
+    "url": "https://nepra.org.pk/Legislation/3-Reg/3.35%20NEPRA%20%20Prosumer%20Regulations%202026/SRO%20709%20-%20Fee%20for%20Prosumers%2028-04-2026.PDF",
+    "status": "current",
+    "published": "2026-04-28",
+    "effective": "2026-02-09"
+  },
+  {
+    "id": "prosumer-1330",
+    "title": "Prosumer approval amendment (S.R.O. 1330(I)/2026)",
+    "publisher": "NEPRA",
+    "url": "https://nepra.org.pk/Legislation/3-Reg/3.35%20NEPRA%20%20Prosumer%20Regulations%202026/SRO%201330(I)-2026%20Dated%2006-08-2026.pdf",
+    "status": "current",
+    "published": "2026-08-06",
+    "effective": null
+  },
+  {
+    "id": "net-meter-2015",
+    "title": "Distributed Generation and Net Metering Regulations, 2015",
+    "publisher": "NEPRA",
+    "url": "https://nepra.org.pk/Legislation/3-Reg/3.13%20NEPRA%20%28Alternative%20%26%20Renewable%20Energy%29%20Distributed%20Generation%20and%20Net%20Metering%20Regulations%2C%202015/NOTIFICATION%20SRO%20892%20-2015.pdf",
+    "status": "superseded",
+    "published": null,
+    "effective": null
+  },
+  {
+    "id": "prosumer-draft",
+    "title": "Draft Prosumer Regulations, 2025",
+    "publisher": "NEPRA",
+    "url": "https://nepra.org.pk/Admission%20Notices/2025/12%20Dec/NEPRA%20Prosumer%20Regulations.pdf",
+    "status": "proposed",
+    "published": null,
+    "effective": null
+  },
+  {
+    "id": "service-manual",
+    "title": "Revised Consumer Service Manual",
+    "publisher": "NEPRA",
+    "url": "https://nepra.org.pk/Legislation/7-Manuals/2025/CONSUMER%20SERVICE%20MANUAL%20(CSM)%20REVISED%202025.pdf",
+    "status": "current",
+    "published": "2025-11-26",
+    "effective": null
+  },
+  {
+    "id": "distribution-standards",
+    "title": "Performance Standards (Distribution) Regulations, 2026",
+    "publisher": "NEPRA",
+    "url": "https://nepra.org.pk/Legislation/3-Reg/3.39%20NEPRA%20Performance%20Standards%20(Distribution)%20Regulations%2C%202026/SRO%201430(I)-2026%20Dated%2025-08-2026.pdf",
+    "status": "current",
+    "published": "2026-08-25",
+    "effective": null
+  },
+  {
+    "id": "complaint-rules",
+    "title": "Complaint Handling and Dispute Resolution (Procedure) Rules, 2015",
+    "publisher": "NEPRA",
+    "url": "https://nepra.org.pk/Legislation/2-Rules/2.11%20NEPRA%20Complaint%20Handling%20and%20Dispute%20Resolution%20(Procedure)%20Rules,%202015/NEPRA's%20Compalint%20Handling%20and%20Dispute%20Resolution%20(Procedure)%20Rules%202105.pdf",
+    "status": "current",
+    "published": null,
+    "effective": null
+  },
+  {
+    "id": "complaint-portal",
+    "title": "Complaint Management System",
+    "publisher": "NEPRA",
+    "url": "https://nepra.org.pk/CAD-Database/CMS-CAD/home.php",
+    "status": "guidance",
+    "published": null,
+    "effective": null
+  },
+  {
+    "id": "ke-tariffs",
+    "title": "Tariff Structure",
+    "publisher": "K-Electric",
+    "url": "https://ke.com.pk/tariff-structure/",
+    "status": "guidance",
+    "published": null,
+    "effective": null
+  },
+  {
+    "id": "ke-bill",
+    "title": "Know Your Bill",
+    "publisher": "K-Electric",
+    "url": "https://ke.com.pk/know-your-bill/",
+    "status": "guidance",
+    "published": null,
+    "effective": null
+  },
+  {
+    "id": "ke-faq",
+    "title": "Frequently Asked Questions",
+    "publisher": "K-Electric",
+    "url": "https://ke.com.pk/faqs/",
+    "status": "guidance",
+    "published": null,
+    "effective": null
+  },
+  {
+    "id": "ke-net-billing",
+    "title": "Net Billing",
+    "publisher": "K-Electric",
+    "url": "https://ke.com.pk/new-connections/net-metering/",
+    "status": "guidance",
+    "published": null,
+    "effective": null
+  },
+  {
+    "id": "ke-contact",
+    "title": "Contact Us",
+    "publisher": "K-Electric",
+    "url": "https://ke.com.pk/contact-us/",
+    "status": "guidance",
+    "published": null,
+    "effective": null
+  },
+  {
+    "id": "ke-payments",
+    "title": "Digital Bills & Payments",
+    "publisher": "K-Electric",
+    "url": "https://ke.com.pk/bills-e-payments/",
+    "status": "guidance",
+    "published": null,
+    "effective": null
+  },
+  {
+    "id": "ke-residential",
+    "title": "Residential Consumers and Energy Efficiency",
+    "publisher": "K-Electric",
+    "url": "https://ke.com.pk/energy-conservation/residential-consumers/",
+    "status": "guidance",
+    "published": null,
+    "effective": null
+  },
+  {
+    "id": "ke-load-shed",
+    "title": "Load-Shed and Maintenance Schedule",
+    "publisher": "K-Electric",
+    "url": "https://ke.com.pk/load-shed-schedule/",
+    "status": "guidance",
+    "published": null,
+    "effective": null
+  },
+  {
+    "id": "ke-september",
+    "title": "September 2026 Quarterly Adjustment (S.R.O. 1501(I)/2026)",
+    "publisher": "Government of Pakistan, via K-Electric",
+    "url": "https://ke.com.pk/wp-content/uploads/2026/09/SRO-1501I-2026-Dated-07-09-2026.pdf",
+    "status": "historical",
+    "published": "2026-09-07",
+    "effective": null
+  },
+  {
+    "id": "doe-pv",
+    "title": "Solar Photovoltaic System Design Basics",
+    "publisher": "U.S. Department of Energy",
+    "url": "https://www.energy.gov/cmei/systems/solar-photovoltaic-system-design-basics",
+    "status": "guidance",
+    "published": null,
+    "effective": null
+  },
+  {
+    "id": "doe-resilience",
+    "title": "Solar and Resilience Basics",
+    "publisher": "U.S. Department of Energy",
+    "url": "https://www.energy.gov/cmei/systems/solar-and-resilience-basics",
+    "status": "guidance",
+    "published": null,
+    "effective": null
+  }
+]

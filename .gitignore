@@ -21,6 +21,7 @@ dist/
 .uv-cache/
 
 # Web
+apps/web/public/smartscan-assets/
 node_modules/
 .next/
 out/
@@ -32,5 +33,11 @@ next-env.d.ts
 # Local data and tooling
 data/generated/
 data/raw/
+.history/
+.energy-guide/
+ml/raw/
+ml/precon/
+ml/karachi/
+ml/artifacts/
 .ipynb_checkpoints/
 *.log

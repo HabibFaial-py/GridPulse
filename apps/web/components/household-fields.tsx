@@ -83,6 +83,60 @@ export function parseWindows(value: string) {
   return [...slots].sort((a, b) => a - b);
 }
 
+export function DemandChoice({
+  method = "manual",
+  onChange,
+  monthly,
+  onMonthly,
+}: {
+  method?: Configuration["load"]["method"];
+  onChange: (method: Configuration["load"]["method"]) => void;
+  monthly?: number | null;
+  onMonthly: (value: number | null) => void;
+}) {
+  return (
+    <div className="setup-part">
+      <label className="inline-field">
+        Household electricity use
+        <select
+          value={method}
+          onChange={(event) =>
+            onChange(event.target.value === "smart" ? "smart" : "manual")
+          }
+        >
+          <option value="manual">Manual household configuration</option>
+          <option value="smart">Smart demand estimate (experimental)</option>
+        </select>
+      </label>
+      <p className="setup-charge-note">
+        {method === "smart"
+          ? "Uses past electricity use from Pakistani homes. Your home may differ considerably. Your essential loads and scheduled appliances take priority. This replaces other fixed load estimates."
+          : "Use household presets or enter your own appliance estimates in advanced setup."}
+      </p>
+      {method === "smart" && (
+        <label className="inline-field">
+          Total home use over 30 days (kWh, optional)
+          <input
+            type="number"
+            min="0.1"
+            max="6000"
+            step="any"
+              placeholder="Use the typical profile"
+            value={monthly ?? ""}
+            onChange={(event) =>
+              onMonthly(event.target.value ? event.target.valueAsNumber : null)
+            }
+          />
+          <span className="profile-note">
+            Include power used from solar and batteries. Leave blank if your
+            bill only shows grid imports.
+          </span>
+        </label>
+      )}
+    </div>
+  );
+}
+
 export function HouseholdFields({
   step,
   household,
@@ -377,6 +431,18 @@ export function HouseholdFields({
   if (step === 3)
     return (
       <>
+        <DemandChoice
+          method={c.load.method}
+          onChange={(method) => load({ method })}
+          monthly={c.load.monthly_kwh}
+          onMonthly={(monthly_kwh) => load({ monthly_kwh })}
+        />
+        {c.load.method === "smart" && (
+          <p className="profile-note">
+            Lights, fans, air conditioning and fixed demand multipliers apply to
+            manual mode and fallback only.
+          </p>
+        )}
         <div className="plan-inputs">
           {(
             [

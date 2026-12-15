@@ -2,6 +2,7 @@
 
 import json
 import re
+from pathlib import Path
 from typing import Annotated, Literal
 from urllib.parse import urlsplit
 
@@ -20,6 +21,7 @@ class Settings(BaseSettings):
     )
     log_level: Literal["DEBUG", "INFO", "WARNING", "ERROR"] = "INFO"
     weather_cache_seconds: int = Field(default=1800, ge=60, le=21600)
+    history_cache: Path = Path(".history")
     analysis_concurrency: int = Field(default=2, ge=1, le=4)
     supabase_url: str = Field(default="", validation_alias="SUPABASE_URL")
     supabase_publishable_key: str = Field(default="", validation_alias="SUPABASE_PUBLISHABLE_KEY")
@@ -46,6 +48,25 @@ class Settings(BaseSettings):
         default=180, ge=150, le=600, validation_alias="JOB_LEASE_SECONDS"
     )
     job_max_attempts: int = Field(default=3, ge=1, le=5, validation_alias="JOB_MAX_ATTEMPTS")
+    copilot_enabled: bool = Field(False, validation_alias="COPILOT_ENABLED")
+    gemini_api_key: SecretStr = Field(SecretStr(""), validation_alias="GEMINI_API_KEY")
+    gemini_model: str = Field("gemini-3.1-flash-lite", validation_alias="GEMINI_MODEL")
+    copilot_private_context_enabled: bool = Field(
+        False, validation_alias="COPILOT_PRIVATE_CONTEXT_ENABLED"
+    )
+    copilot_evaluators: str = Field("", validation_alias="COPILOT_EVALUATORS")
+    copilot_max_tool_calls: int = Field(6, ge=1, le=8, validation_alias="COPILOT_MAX_TOOL_CALLS")
+    copilot_max_model_calls: int = Field(4, ge=1, le=4, validation_alias="COPILOT_MAX_MODEL_CALLS")
+    copilot_max_solver_runs: int = Field(3, ge=1, le=3, validation_alias="COPILOT_MAX_SOLVER_RUNS")
+    copilot_request_timeout_seconds: int = Field(
+        35, ge=2, le=60, validation_alias="COPILOT_REQUEST_TIMEOUT_SECONDS"
+    )
+    copilot_daily_user_limit: int = Field(
+        10, ge=1, le=100, validation_alias="COPILOT_DAILY_USER_LIMIT"
+    )
+    copilot_daily_global_limit: int = Field(
+        40, ge=1, le=500, validation_alias="COPILOT_DAILY_GLOBAL_LIMIT"
+    )
 
     @property
     def scheduler_configured(self) -> bool:

@@ -49,6 +49,17 @@ class BatterySystem(EnergyModel):
         return self
 
 
+class NoSolar(SolarSystem):
+    rated_dc_kw: Literal[0] = 0
+
+
+class NoStorage(BatterySystem):
+    """An inert state for dispatch comparisons with no battery hardware."""
+
+    max_charge_kw: Literal[0] = 0
+    max_discharge_kw: Literal[0] = 0
+
+
 class Location(EnergyModel):
     city: NonBlank
     country_code: Annotated[str, Field(pattern=r"^[A-Z]{2}$")]
@@ -137,8 +148,8 @@ class PlanningHousehold(EnergyModel):
     household_id: NonBlank
     profile_kind: ProfileKind
     profile_date: date
-    solar: SolarSystem
-    battery: BatterySystem
+    solar: SolarSystem | NoSolar
+    battery: BatterySystem | NoStorage
     household: HouseholdConfiguration
     tariff: TariffConfiguration
     intervals: Annotated[tuple[EnergyInterval, ...], Field(min_length=48, max_length=48)]

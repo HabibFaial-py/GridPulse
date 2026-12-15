@@ -11,6 +11,7 @@ class DispatchPolicy(EnergyModel):
     grid_limit_kw: NonNegative = 5.0
     allow_export: bool = False
     allow_grid_charging: bool = False
+    allow_islanded_supply: bool = True
     terminal_soc: Fraction | None = None  # Defaults to the initial SoC.
     reserve_soc: Fraction = 0.4
     export_price_per_kwh: NonNegative | None = None  # Scenario override.

@@ -30,6 +30,8 @@ export const defaultConfig = {
     discharge_efficiency: 0.95,
   },
   load: {
+    method: "manual" as "manual" | "smart",
+    monthly_kwh: null as number | null,
     preset: "medium" as "small" | "medium" | "high",
     continuous_kw: null as number | null,
     fridge_kw: null as number | null,
@@ -139,6 +141,7 @@ type CloudAnalysis = {
 };
 export type Mode = "account" | "guest" | "unconfigured";
 export const keys = {
+  bills: "gridpulse.guest.v1.bills",
   house: "gridpulse.guest.v1.household",
   history: "gridpulse.guest.v1.history",
   replan: "gridpulse.guest.v1.remaining-plan",

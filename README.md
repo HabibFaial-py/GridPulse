@@ -7,9 +7,29 @@ household settings, preferences and up to eight complete runs saved on the
 device. Account mode adds cloud installations and analysis history once Supabase
 is configured.
 
+V2.1 adds an optional **Smart demand estimate** in setup and My Home.
+It uses the typical half-hour pattern of a small PRECON sample. Enter total
+30-day household use to scale the pattern when you know it. Manual demand
+remains the default. The API includes a small JSON profile and needs no
+training libraries. See the [model card and local training commands](docs/ML_MODEL_CARD.md).
+
+V2.2 adds [Energy Copilot](docs/COPILOT.md) at `/energy-copilot`. Set
+`COPILOT_ENABLED=true` in the local API environment to try a fictional Karachi
+home. Select Simulated solar and ask “Compare 5, 10 and 15 kWh batteries with
+one AC”. Follow up with “What if I increase the charge to 80%?”.
+Local mode needs no AI key. Gemini is restricted to eligible professional
+evaluators. See [deployment and privacy](docs/DEPLOYMENT.md).
+
+V2.3 adds [SmartScan](docs/SMARTSCAN.md) to My Home and onboarding, and
+electricity bill history at `/bills`. Document recognition runs in the
+browser. Review and confirm any value before it reaches household setup
+or bill history.
+
 | Product surface | Routes |
 | --- | --- |
 | Public | `/`, `/twin`, `/calculator`, `/reference` |
+| Energy Copilot | `/energy-copilot` · reference scenarios and optional account calculations |
+| Electricity bills | `/bills` · SmartScan, monthly trends and saved billing records |
 | Planning | `/onboarding`, `/dashboard` (Today), `/schedule` (Energy Plan), `/outage` (Outage Planner), `/what-if` (What-If Lab), `/risk` |
 | Daily Copilot | `/copilot` · today and tomorrow plans with email previews |
 | Saved data and settings | `/history`, `/household`, `/settings` |
@@ -30,6 +50,19 @@ GridPulse AI is an advisory-first platform for exploring household solar generat
 The dashboard also solves a 24-hour advisory dispatch using SciPy MILP and HiGHS. Open the reference dashboard, set the reserve, terminal charge and grid policy, then select **Calculate dispatch** to view the battery trajectory, import cost, exports, unserved demand and appliance schedule. All tariff figures are illustrative.
 
 The repository contains two independently runnable applications. Next.js fetches and validates JSON in the browser. FastAPI validates the fixture against strict Pydantic domain models and publishes the contract in OpenAPI. See [Architecture](docs/ARCHITECTURE.md) and [current status](docs/STATUS.md).
+
+## Solar Investment Planner
+
+Open `/investment` in the workspace to compare solar and battery quotes
+against a household budget and backup target. The planner uses bounded
+seasonal dispatch, user-entered costs and tariff assumptions, and prints a PDF
+feasibility report from the computed results. `/historical-performance` shows
+the full-year and archived-forecast reference experiments.
+
+Prefetch 2024 Karachi weather from `services/api` with
+`uv run --locked python -m gridpulse.simulation.research fetch 2024-01-01 2024-12-31`.
+The archive stays in the ignored `.history` cache. See the
+[historical simulation and financial methodology](docs/HISTORICAL_INVESTMENT.md).
 
 ## Start locally on Windows
 

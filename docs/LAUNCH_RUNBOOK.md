@@ -91,3 +91,22 @@ Render free instances can sleep and GitHub schedules can run late. Revalidate
 hosting and weather usage terms before launch. [Render free services](https://render.com/docs/free).
 [Open-Meteo terms](https://open-meteo.com/en/terms).
 [Vercel Hobby](https://vercel.com/docs/plans/hobby).
+
+## Energy Copilot verification
+
+On 13 December 2026 a local FastAPI turn using the public Karachi coordinates
+retrieved a live Open-Meteo forecast at 06:27 UTC for 14 December. The demand
+and dispatch tools completed in the same turn. The returned washer window
+was 11:00–12:00 PKT and the pump window was 11:00–11:30 PKT.
+
+Local PGlite with simulated auth roles exercised the account and Copilot
+migrations, usage caps, denied RPC access, cross-owner isolation, expired
+and stale proposals and duplicate confirmation. The SDK test used intercepted
+HTTP. Neither hosted Supabase nor live Gemini was tested.
+
+Before enabling the evaluator cohort, record the staging date and release,
+two-account isolation results, rejection of an expired or changed proposal,
+one confirmed plan after a retry, and budget deltas for a single fictional
+Gemini request. Verify that private and ineligible turns consume no provider
+quota. Follow [deployment restrictions](DEPLOYMENT.md). Omit tokens, personal
+records and raw conversations from launch evidence.

@@ -2,6 +2,7 @@
 import type { ReactNode } from "react";
 import "./globals.css";
 import "./consumer.css";
+import "./smartscan.css";
 
 export const metadata: Metadata = {
   title: { default: "GridPulse AI", template: "%s · GridPulse AI" },

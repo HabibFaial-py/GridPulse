@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
@@ -168,6 +168,71 @@ export function WorkspaceDashboard({
     }
   }
 
+  const planOptions = home && (
+    <details
+      className="home-plan-options"
+      open={!result}
+    >
+      <summary>
+        {result
+          ? "Change the date or recalculate"
+          : "Choose a planning day"}
+      </summary>
+      <div className="toolbar card analysis-toolbar">
+        {state!.homes.length > 1 && (
+          <label>
+            Household
+            <select
+              value={home.id}
+              disabled={busy}
+              onChange={(e) => {
+                setSelected(e.target.value);
+                setError("");
+                setRevision(undefined);
+              }}
+            >
+              {state!.homes.map((house) => (
+                <option key={house.id} value={house.id}>
+                  {house.name}
+                </option>
+              ))}
+            </select>
+          </label>
+        )}
+        <label className="plan-day-picker">
+          Day to plan
+          <select
+            value={day}
+            disabled={busy}
+            onChange={(e) => setDay(+e.target.value)}
+          >
+            <option value={0}>Today</option>
+            <option value={1}>Tomorrow</option>
+            {[2, 3, 4, 5].map((offset) => (
+              <option key={offset} value={offset}>
+                In {offset} days
+              </option>
+            ))}
+          </select>
+        </label>
+        <button
+          className="primary-action"
+          disabled={busy}
+          onClick={() => run(day)}
+        >
+          {busy ? "Planning…" : "Make a plan"}
+        </button>
+        <button
+          className="secondary-action"
+          disabled={busy}
+          onClick={() => run(tomorrowIsActive ? 0 : 1)}
+        >
+          {tomorrowIsActive ? "Plan today" : "Explore tomorrow"}
+        </button>
+      </div>
+    </details>
+  );
+
   return (
     <section className="dashboard product">
       <h1>{heading}</h1>
@@ -187,7 +252,7 @@ export function WorkspaceDashboard({
               disabled={busy}
               onClick={() => run(day, true)}
             >
-              Run with synthetic solar
+              Use a sample solar day
             </button>
           )}
         </div>
@@ -224,68 +289,7 @@ export function WorkspaceDashboard({
       )}
       {home && (
         <>
-          <details
-            className="home-plan-options"
-            open={view !== "dashboard" || !result}
-          >
-            <summary>
-              {result
-                ? "Plan another day or refresh this plan"
-                : "Choose when to plan"}
-            </summary>
-            <div className="toolbar card analysis-toolbar">
-              {state!.homes.length > 1 && (
-                <label>
-                  Household
-                  <select
-                    value={home.id}
-                    disabled={busy}
-                    onChange={(e) => {
-                      setSelected(e.target.value);
-                      setError("");
-                      setRevision(undefined);
-                    }}
-                  >
-                    {state!.homes.map((house) => (
-                      <option key={house.id} value={house.id}>
-                        {house.name}
-                      </option>
-                    ))}
-                  </select>
-                </label>
-              )}
-              <label className="plan-day-picker">
-                Day to plan
-                <select
-                  value={day}
-                  disabled={busy}
-                  onChange={(e) => setDay(+e.target.value)}
-                >
-                  <option value={0}>Today</option>
-                  <option value={1}>Tomorrow</option>
-                  {[2, 3, 4, 5].map((offset) => (
-                    <option key={offset} value={offset}>
-                      In {offset} days
-                    </option>
-                  ))}
-                </select>
-              </label>
-              <button
-                className="primary-action"
-                disabled={busy}
-                onClick={() => run(day)}
-              >
-                {busy ? "Planning…" : "Make a plan"}
-              </button>
-              <button
-                className="secondary-action"
-                disabled={busy}
-                onClick={() => run(tomorrowIsActive ? 0 : 1)}
-              >
-                {tomorrowIsActive ? "Plan today" : "Explore tomorrow"}
-              </button>
-            </div>
-          </details>
+          {!result && planOptions}
           {busy && (
             <p className="status-surface" role="status">
               Working out appliance times and backup needs.{" "}
@@ -304,6 +308,16 @@ export function WorkspaceDashboard({
               capacity={home.configuration.battery.capacity_kwh}
             />
           )}
+          {activeRevision?.demand_warning && (
+            <p role="status" className="notice card">
+              {activeRevision.demand_warning}
+            </p>
+          )}
+          {!activeRevision && result?.forecast.demand?.fallback && (
+            <p role="status" className="notice card">
+              {result.forecast.demand.assumption}
+            </p>
+          )}
           {result && view === "dashboard" && !activeRevision && (
             <>
               {result.forecast.status === "stale" && (
@@ -321,25 +335,27 @@ export function WorkspaceDashboard({
               <div className="home-decision">
                 <div className="home-actions">
                   <DailyActions analysis={result} capacity={capacity} simple />
+                  <div className="link-row">
+                    {activeDay?.slice(0, 10) !== today && (
+                      <button className="primary-action" disabled={busy} onClick={() => run(0)}>
+                        {busy ? "Planning…" : "Plan today"}
+                      </button>
+                    )}
+                    <Link
+                      className={activeDay?.slice(0, 10) === today ? "primary-action" : "text-action"}
+                      href={
+                        "/schedule?analysis=" +
+                        encodeURIComponent(record.id) +
+                        (home.id
+                          ? "&installation=" + encodeURIComponent(home.id)
+                          : "")
+                      }
+                    >
+                      See my full plan
+                    </Link>
+                  </div>
                 </div>
                 <BackupOutlook analysis={result} now={now} />
-              </div>
-              <div className="link-row">
-                <Link
-                  className="text-action"
-                  href={
-                    "/schedule?analysis=" +
-                    encodeURIComponent(record.id) +
-                    (home.id
-                      ? "&installation=" + encodeURIComponent(home.id)
-                      : "")
-                  }
-                >
-                  See my full plan
-                </Link>
-                <a className="text-action" href="#replan">
-                  Adjust the rest of today
-                </a>
               </div>
             </>
           )}
@@ -365,12 +381,13 @@ export function WorkspaceDashboard({
                 <summary>
                   View saved schedule for {planDate(result.forecast.valid_from)}
                 </summary>
-                <Schedule key={record.id} analysis={result} />
+                <Schedule key={record.id} analysis={result} showDate={false} />
               </details>
             ) : (
-              <Schedule key={record.id} analysis={result} />
+              <Schedule key={record.id} analysis={result} showDate={false} />
             ))}
           {result && view === "risk" && <RiskResult analysis={result} />}
+          {result && planOptions}
           {view !== "risk" && (
             <ReplanPanel
               key={home.id}
@@ -421,6 +438,9 @@ export function WorkspaceDashboard({
           )}
         </>
       )}
+      <p className="tool-help">
+        <Link className="text-action" href={view === "schedule" ? "/energy-copilot?topic=plan" : "/energy-copilot"}>Ask AI Copilot</Link>
+      </p>
     </section>
   );
 }
@@ -434,6 +454,13 @@ function BackupOutlook({ analysis, now }: { analysis: Analysis; now: number }) {
   return (
     <section className="home-outlook">
       <h2>Backup outlook</h2>
+      {analysis.forecast.demand?.source === "PRECON" && (
+        <p>
+          Smart estimate · About {energy(analysis.forecast.demand.daily_kwh)}{" "}
+          for the day, based on other Pakistani homes. Your usage may differ
+          considerably.
+        </p>
+      )}
       <p className="outlook-status">
         {pendingOutage
           ? "Outage in the plan at " + timeOf(pendingOutage.start)
@@ -441,16 +468,15 @@ function BackupOutlook({ analysis, now }: { analysis: Analysis; now: number }) {
       </p>
       <p>
         {shortfall
-          ? "Some simulated outages interrupt essential appliances."
-          : "Essential appliances were covered in the simulated outages for this plan."}{" "}
-        Conditions and your current charge can change the result.
+          ? "Some simulated outages leave essential appliances without power."
+          : "The simulation covers essential appliances in its outage scenarios."}
       </p>
       <p>
-        Estimated electricity imports cost{" "}
+        Estimated cost of grid electricity{" "}
         <strong>{money(plan.import_cost, plan.currency)}</strong> for this day
         using your entered prices.
       </p>
-      <Link className="secondary-action" href="/outage">
+      <Link className="text-action" href="/outage">
         Check my backup
       </Link>
     </section>

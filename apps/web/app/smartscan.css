@@ -1,0 +1,307 @@
+.scan-page {
+  max-width: 68rem;
+  margin-inline: auto;
+}
+.scan-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.85rem;
+  flex-wrap: wrap;
+}
+.scan-heading .profile-meta {
+  margin: 0.45rem 0 0;
+}
+.setup-smartscan,
+.smartscan {
+  display: grid;
+  gap: 0.85rem;
+  margin: 1rem 0;
+  min-width: 0;
+}
+.setup-smartscan {
+  padding-bottom: 0.85rem;
+  border-bottom: 1px solid var(--line);
+}
+.scan-capture {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr);
+  gap: 1.2rem;
+  background: var(--panel);
+  color: var(--panel-text);
+  border-radius: 0.8rem;
+  padding: clamp(1rem, 3vw, 1.65rem);
+}
+.scan-copy {
+  display: grid;
+  gap: 0.65rem;
+  align-content: start;
+}
+.scan-copy p,
+.scan-capture .profile-note {
+  color: var(--panel-muted);
+}
+.scan-file {
+  min-width: 0;
+  display: grid;
+  gap: 0.75rem;
+  align-content: start;
+}
+.scan-file details {
+  border-top: 1px solid var(--panel-line);
+  padding-top: 0.6rem;
+}
+.scan-file details[open] > div {
+  margin-block: 0.6rem;
+}
+.scan-actions {
+  position: relative;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+.scan-actions label {
+  cursor: pointer;
+}
+.scan-actions label.secondary-action {
+  cursor: pointer;
+  background: var(--surface);
+  color: var(--ink);
+}
+.scan-capture .text-action { color: var(--panel-text); }
+.scan-file .scan-actions label.text-action { min-height: 2.65rem; display: inline-flex; align-items: center; padding-inline: .35rem; }
+.scan-file-input {
+  position: absolute;
+  inset: 0 auto auto 0;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.scan-capture :focus-visible {
+  outline-color: var(--accent);
+}
+.scan-file .scan-actions:has(:focus-visible) {
+  outline: 2px solid var(--accent);
+  outline-offset: 0.25rem;
+}
+.scan-preview {
+  margin: 0;
+  text-align: center;
+}
+.scan-preview img {
+  display: block;
+  max-height: 17rem;
+  max-width: 100%;
+  object-fit: contain;
+  margin-inline: auto;
+  border-radius: 0.4rem;
+  background: #fff;
+}
+.scan-preview figcaption {
+  font-size: 0.78rem;
+  color: var(--panel-muted);
+  margin-top: 0.4rem;
+}
+.scan-copy label,
+.scan-heading label,
+.scan-bill-fields label,
+.scan-crop label,
+.setup-smartscan > label {
+  font-size: 0.88rem;
+  font-weight: 750;
+}
+.scan-copy select,
+.scan-fields select,
+.scan-heading select,
+.scan-bill-fields input:not([type="checkbox"]),
+.setup-smartscan > label select {
+  display: block;
+  background: var(--surface);
+  color: var(--ink);
+  border: 1px solid #aebbae;
+  border-radius: 0.4rem;
+  padding: 0.42rem 0.55rem;
+  width: 100%;
+  max-width: 100%;
+  min-height: 2.55rem;
+  font-size: 1rem;
+}
+.scan-heading select {
+  width: auto;
+}
+.scan-crop,
+.scan-fields,
+.scan-stats {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.75rem 1.15rem;
+}
+.scan-crop label input {
+  display: block;
+  width: 100%;
+}
+.scan-review,
+.scan-insights,
+.scan-records > li {
+  padding: clamp(0.9rem, 2.4vw, 1.4rem);
+}
+.scan-review {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 0.8rem;
+  min-width: 0;
+}
+.scan-review h2 {
+  margin-bottom: 0.65rem;
+  scroll-margin-top: 5rem;
+}
+.scan-bill-fields {
+  display: grid;
+  gap: 0.9rem;
+  min-width: 0;
+}
+.scan-bill-fields > button {
+  justify-self: start;
+}
+.scan-field {
+  min-width: 0;
+}
+.scan-field > div {
+  display: flex;
+  gap: 0.45rem;
+  align-items: center;
+}
+.scan-field input {
+  min-width: 0;
+}
+.scan-field details {
+  font-size: 0.82rem;
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+.scan-clear {
+  text-decoration: underline;
+  font-size: 0.78rem;
+  color: var(--green);
+}
+.scan-warning,
+.scan-status {
+  padding: 0.5rem 0.75rem;
+  margin-block: 0.45rem;
+  border-radius: 0.35rem;
+  font-size: 0.88rem;
+}
+.scan-warning {
+  background: #fff1dc;
+  color: #683e13;
+}
+.scan-status,
+.scan-changes {
+  background: var(--tint);
+}
+.scan-changes {
+  padding: 0.75rem;
+  border-radius: 0.45rem;
+}
+.scan-bill-fields > details,
+.scan-records details {
+  border-top: 1px solid var(--line);
+  padding-top: 0.7rem;
+}
+.scan-bill-fields > details[open] > summary,
+.scan-records details[open] > summary {
+  margin-bottom: 0.65rem;
+}
+.scan-history-row {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr)) auto;
+  align-items: end;
+  gap: 0.5rem;
+  margin-bottom: 0.6rem;
+}
+.scan-history-row p {
+  grid-column: 1/-1;
+}
+.scan-history-heading {
+  margin: 1.6rem 0 0.75rem;
+}
+.scan-stats {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  margin: 1rem 0;
+}
+.scan-stats div {
+  border-top: 1px solid var(--line);
+  padding-top: 0.52rem;
+}
+.scan-stats dt {
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+.scan-stats dd {
+  font-weight: 790;
+}
+.scan-chart {
+  display: grid;
+  gap: 0.3rem;
+}
+.scan-chart li {
+  display: grid;
+  grid-template-columns: 7rem minmax(12px, 1fr) minmax(6rem, auto);
+  align-items: center;
+  gap: 0.55rem;
+  padding: 0.35rem 0;
+  font-size: 0.88rem;
+}
+.scan-chart li > span:nth-child(2) {
+  background: var(--tint);
+  height: 0.6rem;
+}
+.scan-chart i {
+  display: block;
+  height: 100%;
+  background: var(--green);
+}
+.scan-chart strong {
+  text-align: right;
+}
+.scan-records {
+  display: grid;
+  gap: 0.6rem;
+  margin: 1rem 0;
+}
+.scan-records details {
+  margin-top: 0.65rem;
+}
+.scan-copilot {
+  display: block;
+}
+.scan-copilot a, .scan-copilot button { display: block; }
+@media (max-width: 650px) {
+  .scan-capture {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .scan-chart li {
+    grid-template-columns: 6rem minmax(12px, 1fr) minmax(5rem, auto);
+    gap: 0.35rem;
+    font-size: 0.79rem;
+  }
+  .scan-stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 410px) {
+  .scan-fields {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .scan-history-row {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .scan-history-row button {
+    justify-self: start;
+  }
+}

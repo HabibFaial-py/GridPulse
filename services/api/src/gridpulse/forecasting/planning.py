@@ -16,6 +16,7 @@ from gridpulse.domain.energy import (
     ProfileKind,
     SolarSystem,
 )
+from gridpulse.forecasting.demand import demand_for_day
 from gridpulse.forecasting.solar import physical_profile
 from gridpulse.forecasting.weather import KARACHI
 from gridpulse.optimization.models import DispatchPolicy
@@ -66,6 +67,8 @@ class ApplianceInput(EnergyModel):
 
 
 class LoadInput(EnergyModel):
+    method: Literal["manual", "smart"] = "manual"
+    monthly_kwh: Annotated[float, Field(gt=0, le=6000)] | None = None
     preset: Literal["small", "medium", "high"] = "medium"
     continuous_kw: LoadPower | None = None
     fridge_kw: LoadPower | None = None
@@ -168,12 +171,16 @@ async def get_weather(provider, request, day, solar):
     )
 
 
-def build_day(request: AnalysisInput, day, weather, status):
+def build_day(
+    request: AnalysisInput, day, weather, status, *, original_load=None, preset_solar=None
+):
     ref = create_reference_household()
     solar = request.solar or ref.solar
     midnight = datetime.combine(day, time.min, KARACHI)
     weather_info = None
-    if weather is not None:
+    if preset_solar is not None:
+        pv = preset_solar
+    elif weather is not None:
         pv, weather_info = physical_profile(weather, request.latitude, request.longitude, solar)
     elif request.solar is None:
         pv = np.array([s.solar_generation_kw for s in ref.intervals])
@@ -186,9 +193,16 @@ def build_day(request: AnalysisInput, day, weather, status):
         )
         pv = np.minimum(pv, solar.inverter_ac_kw)
     power = np.clip(pv * request.solar_multiplier, 0, solar.inverter_ac_kw)
-    essential, fixed = request.load.estimate()
-    essential *= request.demand_multiplier
-    fixed *= request.demand_multiplier
+    # Keep completed cycles out of the residual during a remaining-day replan.
+    schedule = (original_load or request.load).appliances
+    if schedule is None:
+        appliances = ref.household.flexible_appliances
+    else:
+        appliances = tuple(a.appliance() for a in schedule)
+    flexible_kwh = sum(a.power_kw * a.required_runtime_minutes / 60 for a in appliances)
+    essential, fixed, demand = demand_for_day(
+        day, request.load, request.demand_multiplier, flexible_kwh
+    )
     config = ref.model_dump()
     config.update(profile_kind=request.mode, profile_date=day)
     config["solar"] = solar.model_dump()
@@ -231,7 +245,10 @@ def build_day(request: AnalysisInput, day, weather, status):
         warnings.append("Full-day planning estimate includes elapsed intervals.")
     if status == "stale":
         warnings.append("Provider unavailable. Using a stale cached forecast.")
+    if demand["fallback"]:
+        warnings.append(demand["assumption"])
     return home, {
+        "demand": demand,
         "mode": request.mode,
         "source": "Open-Meteo" if weather else "Synthetic reference",
         "status": status,

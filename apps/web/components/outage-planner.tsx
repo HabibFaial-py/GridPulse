@@ -1,19 +1,19 @@
-﻿"use client";
+"use client";
 
 import Link from "next/link";
-import { useId, useRef, useState, type FormEvent } from "react";
+import { useEffect, useId, useRef, useState, type FormEvent } from "react";
 import { runReplan, type ReplanResult } from "../lib/analysis-api";
 import {
   energy,
   endOf,
   formatRuntime,
   percent,
+  planDate,
   power,
   timeOf,
 } from "../lib/energy-view";
 import { useWorkspace } from "../lib/use-workspace";
 import { defaultConfig, type Configuration, type Mode } from "../lib/workspace";
-import { EnergyIcon } from "./energy-icon";
 
 const appliances = [
   { name: "Fans", watts: 65, quantity: 2, enabled: true },
@@ -24,6 +24,17 @@ const appliances = [
   { name: "Air conditioner", watts: 1200, quantity: 1, enabled: false },
   { name: "Water pump", watts: 750, quantity: 1, enabled: false },
 ];
+
+type WeatherForecast =
+  | { status: "loading" | "outdated" }
+  | { status: "ready"; result: ReplanResult };
+
+const forecastSource: Record<ReplanResult["forecast_status"], string> = {
+  live: "Weather-based solar",
+  cached: "Cached solar forecast",
+  stale: "Stale cached solar forecast",
+  synthetic: "Sample solar",
+};
 
 export function OutagePlanner({
   mode,
@@ -37,28 +48,34 @@ export function OutagePlanner({
     state?.homes.find(
       (house) => house.id === state.preferences.default_installation_id,
     ) ?? state?.homes[0];
+  const householdKey = selected
+    ? `${selected.id}:${JSON.stringify(selected.configuration)}`
+    : "example";
   return (
     <section className="dashboard product">
       <h1>
         {calculator
           ? "Home energy calculators"
-          : "How long will my battery last?"}
+          : "Battery backup"}
       </h1>
-      <p className="profile-meta">
-        Check how long your battery might cover the appliances you need and see
-        what changes when you adjust the load.
-      </p>
       {error && (
         <p role="alert" className="notice card">
           {error} You can still use the calculator below.
         </p>
       )}
-      <OutageInputs
-        key={selected?.id ?? "calculator"}
-        configuration={selected?.configuration ?? defaultConfig}
-        name={selected?.name}
-        calculator={calculator}
-      />
+      {state || error ? (
+        <OutageInputs
+          key={householdKey}
+          configuration={selected?.configuration ?? defaultConfig}
+          name={selected?.name}
+          calculator={calculator}
+        />
+      ) : (
+        <p role="status" className="notice card">Loading backup settings…</p>
+      )}
+      {!calculator && (
+        <p className="tool-help"><Link className="text-action" href="/energy-copilot?topic=backup">Ask AI Copilot about backup</Link></p>
+      )}
     </section>
   );
 }
@@ -91,15 +108,10 @@ function OutageInputs({
   const [duration, setDuration] = useState(4);
   const [solar, setSolar] = useState(0);
   const [edited, setEdited] = useState(false);
-  const [busy, setBusy] = useState(false);
   const [fault, setFault] = useState("");
-  const [forecast, setForecast] = useState<{
-    result: ReplanResult;
-    capacity: number;
-    duration: number;
-    floor: number;
-  }>();
-  const running = useRef(false);
+  const [forecast, setForecast] = useState<WeatherForecast>();
+  const request = useRef<AbortController | null>(null);
+  useEffect(() => () => request.current?.abort(), []);
   const load = loads.reduce(
     (sum, item) =>
       sum + (item.enabled ? (item.watts * item.quantity) / 1000 : 0),
@@ -189,9 +201,20 @@ function OutageInputs({
     );
   }
 
+  function invalidateForecast(event: FormEvent<HTMLFormElement>) {
+    if (
+      event.target instanceof HTMLInputElement &&
+      event.target.name === "constant-solar"
+    ) return;
+    request.current?.abort();
+    request.current = null;
+    setForecast((previous) => previous && { status: "outdated" });
+    setFault("");
+  }
+
   async function simulate(event: FormEvent) {
     event.preventDefault();
-    if (running.current) return;
+    if (request.current) return;
     setFault("");
     if (
       !edited ||
@@ -207,8 +230,9 @@ function OutageInputs({
       );
       return;
     }
-    running.current = true;
-    setBusy(true);
+    const controller = new AbortController();
+    request.current = controller;
+    setForecast({ status: "loading" });
     try {
       const updatedBattery = {
         ...configuration.battery,
@@ -230,6 +254,7 @@ function OutageInputs({
           midnight_soc: start / 100,
           load: {
             ...configuration.load,
+            method: "manual",
             continuous_kw: load,
             fridge_kw: 0,
             other_essential_kw: 0,
@@ -243,28 +268,56 @@ function OutageInputs({
         reported_soc: start / 100,
         grid: "outage",
         grid_slots: Math.round(duration * 2),
-      });
-      setForecast({ result, capacity: battery, duration, floor });
+      }, controller.signal);
+      if (controller.signal.aborted || request.current !== controller) return;
+      if (!result.applied_grid_slots) {
+        throw new Error("This forecast did not cover any outage intervals.");
+      }
+      setForecast({ status: "ready", result });
     } catch (cause) {
+      if (controller.signal.aborted || request.current !== controller) return;
+      setForecast(forecast?.status === "outdated" ? forecast : undefined);
       setFault(
         cause instanceof Error
           ? cause.message
           : "Unable to calculate weather-aware backup.",
       );
     } finally {
-      running.current = false;
-      setBusy(false);
+      if (request.current === controller) request.current = null;
     }
   }
 
   return (
-    <form onSubmit={simulate}>
+    <form onSubmit={simulate} onChange={invalidateForecast}>
       <div className="backup-simple">
+        <section className="backup-result" aria-label="Instant backup estimate">
+          <h2>Estimated backup time</h2>
+          <strong className="backup-time" aria-live="polite">{decisive}</strong>
+          <p>{outcome}</p>
+          <BatteryMeter start={start} floor={floor} />
+          {!invalid && load > 0 && (
+            <p className="backup-compare">
+              {usingDiscretionary
+                ? "Without " +
+                  new Intl.ListFormat("en", {
+                    style: "long",
+                    type: "conjunction",
+                  }).format(runningOptional.map((item) => item.name.toLowerCase())) + " · "
+                : "With the television added · "}
+              <strong>{comparison}</strong>
+            </p>
+          )}
+          <p className="profile-note">
+            Assumes steady use
+            {solar ? " and steady solar power" : " and zero solar power"}.
+            Battery condition, temperature and startup surges affect runtime.
+          </p>
+        </section>
         <section
-          className="card chart-card backup-setup"
+          className="backup-setup"
           aria-labelledby="backup-controls"
         >
-          <h2 id="backup-controls">Set your charge and choose what stays on</h2>
+          <h2 id="backup-controls">Choose what stays on</h2>
           <p>
             {name
               ? "Battery defaults from " + name + ". "
@@ -288,9 +341,6 @@ function OutageInputs({
               }}
             />
           </div>
-          <p className="backup-quick-estimate">
-            <strong>{decisive}</strong> <span>estimated backup</span>
-          </p>
           <div
             className="backup-switches"
             role="group"
@@ -315,38 +365,6 @@ function OutageInputs({
           </p>
         </section>
 
-        <section className="backup-result" aria-label="Instant backup estimate">
-          <h2>
-            <EnergyIcon name="battery" className="inline-block mr-2" /> Instant
-            backup estimate
-          </h2>
-          <strong className="backup-time" aria-live="polite">
-            {decisive}
-          </strong>
-          <p>{outcome}</p>
-          <BatteryMeter start={start} floor={floor} />
-          {!invalid && load > 0 && (
-            <p className="backup-compare">
-              {usingDiscretionary
-                ? "Without " +
-                  new Intl.ListFormat("en", {
-                    style: "long",
-                    type: "conjunction",
-                  }).format(
-                    runningOptional.map((item) => item.name.toLowerCase()),
-                  ) +
-                  " · "
-                : "With the television added · "}
-              <strong>{comparison}</strong>
-            </p>
-          )}
-          <p className="profile-note">
-            This estimate assumes steady appliance use
-            {solar ? " and steady solar power" : " and zero solar power"}.
-            Equipment condition, temperature and startup surges can change
-            actual runtime.
-          </p>
-        </section>
       </div>
 
       <details className="card chart-card outage-advanced">
@@ -376,6 +394,7 @@ function OutageInputs({
           />
           <NumberField
             label="Constant solar available (kW)"
+            name="constant-solar"
             value={solar}
             onChange={setSolar}
             max={100}
@@ -484,18 +503,38 @@ function OutageInputs({
               Use this starting charge at the next half-hour
             </label>
             <div className="link-row">
-              <button className="primary-action" disabled={busy}>
-                {busy
+              <button
+                className="primary-action"
+                disabled={forecast?.status === "loading"}
+              >
+                {forecast?.status === "loading"
                   ? "Modeling the outage…"
-                  : "Run weather-aware outage plan"}
+                  : forecast?.status === "outdated"
+                    ? "Recalculate weather-aware outage plan"
+                    : "Run weather-aware outage plan"}
               </button>
             </div>
+            {forecast?.status === "loading" && (
+              <p role="status">Calculating weather-aware backup…</p>
+            )}
+            {forecast?.status === "outdated" && (
+              <p role="status" className="notice">
+                Forecast out of date. Recalculate using your updated inputs.
+              </p>
+            )}
             {fault && (
               <p className="notice" role="alert">
                 {fault}
               </p>
             )}
-            {forecast && <ForecastBackup {...forecast} />}
+            {forecast?.status === "ready" && (
+              <ForecastBackup
+                result={forecast.result}
+                duration={duration}
+                capacity={battery}
+                floor={floor}
+              />
+            )}
             <p className="profile-note">
               Review randomized scenarios from your full-day plan in{" "}
               <Link className="text-action" href="/risk">
@@ -522,6 +561,8 @@ function ForecastBackup({
   floor: number;
 }) {
   const outage = result.plan.intervals.slice(0, result.applied_grid_slots);
+  const modeledHours = outage.length / 2;
+  const partial = modeledHours < duration;
   const unmet = outage.reduce(
     (sum, row) => sum + row.unserved_essential_kw * 0.5,
     0,
@@ -533,13 +574,14 @@ function ForecastBackup({
       <h3>
         {unmet > 0.00001
           ? "Forecast shows a backup shortfall"
-          : "The plan serves the modeled outage"}
+          : partial
+            ? "Forecast covers part of the outage"
+            : "The plan serves the modeled outage"}
       </h3>
       <p>
-        {timeOf(result.starts_at)}–{endOf(outage.at(-1)!.start)} ·{" "}
-        {result.forecast_status === "stale"
-          ? "Stale cached solar forecast"
-          : "Weather-based solar"}
+        {planDate(result.starts_at)}, {timeOf(result.starts_at)}–
+        {endOf(outage.at(-1)!.start)} Karachi time · {modeledHours} h modeled ·{" "}
+        {forecastSource[result.forecast_status]}
       </p>
       <p>
         {first
@@ -550,10 +592,10 @@ function ForecastBackup({
             " total unmet."
           : "Every selected load is served in these modeled intervals."}
       </p>
-      {outage.length / 2 < duration && (
+      {partial && (
         <p>
-          Only {outage.length / 2} h remain before midnight. The rest of your
-          outage is outside this forecast run.
+          This run covers {modeledHours} of the requested {duration} hours.
+          The rest of the outage falls after midnight.
         </p>
       )}
       <Depletion
@@ -634,6 +676,7 @@ function BatteryMeter({ start, floor }: { start: number; floor: number }) {
 
 function NumberField({
   label,
+  name,
   value,
   onChange,
   min = 0,
@@ -641,6 +684,7 @@ function NumberField({
   step = "any",
 }: {
   label: string;
+  name?: string;
   value: number;
   onChange: (value: number) => void;
   min?: number;
@@ -652,6 +696,7 @@ function NumberField({
       {label}
       <input
         type="number"
+        name={name}
         required
         min={min}
         max={max}

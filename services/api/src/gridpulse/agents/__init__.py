@@ -1,0 +1,1 @@
+"""Bounded advisory energy investigations."""

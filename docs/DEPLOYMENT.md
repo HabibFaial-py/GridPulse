@@ -1,7 +1,76 @@
 # Local startup and deployment
 
+## Solar Investment Planner
+
+The web application uses the existing public API origin. The API ships the
+computed public benchmark with its Python package. Investment requests share
+the existing analysis semaphore. Keep one analysis slot on constrained hosting.
+The planner uses at most four quotes, three sensitivity cases, and four
+weighted periods of three days with physically constrained rule-based dispatch.
+The web request deadline is 24 seconds. Full-year MILP and forecast acquisition
+are offline commands.
+
+Set `GRIDPULSE_HISTORY_CACHE` to an operator-provisioned directory containing
+`karachi-era5-2024-01-01-2024-12-31.json` to enable the ERA5 option on the API.
+The application does not fetch raw archives during consumer requests. If an
+ephemeral free-host filesystem does not have the cache, the UI offers explicitly
+illustrative solar while the computed historical benchmark stays available.
+Review archive-use terms and attribution before any public rollout. No
+Supabase migration, new web variable or Gemini credential is needed for
+deterministic analysis. [Reproduction and assumptions](HISTORICAL_INVESTMENT.md).
+
+SmartScan needs no new credentials. Web builds must run the npm build script
+to prepare same-origin worker assets. Apply the forward electricity-bill
+migration to staging before verifying account storage. Guest bill storage
+uses the browser. See [SmartScan release checks](SMARTSCAN.md#release-checks).
+
 Follow the [launch runbook](LAUNCH_RUNBOOK.md) for Supabase, GitHub Actions,
 Render and Vercel configuration. Local guest planning works with all cloud settings empty.
+
+## Optional AI Copilot
+
+Keep the API disabled until deliberately configured. The frontend needs no
+new environment variables. Use one FastAPI worker for the bounded in-memory
+conversation handles. Existing CORS, API origin and Supabase settings apply.
+
+| Backend variable | Default | Purpose |
+| --- | --- | --- |
+| `COPILOT_ENABLED` | false | Enable local reference turns |
+| `COPILOT_PRIVATE_CONTEXT_ENABLED` | false | Opt in to verified, owner-only local calculations |
+| `GEMINI_API_KEY` | empty | API process secret for professional testing |
+| `GEMINI_MODEL` | gemini-3.1-flash-lite | Only reviewed identifier accepted |
+| `COPILOT_EVALUATORS` | empty | Comma-separated UUIDs of individually vetted Supabase evaluators |
+| `COPILOT_MAX_TOOL_CALLS` | 6 | Approved functions per turn |
+| `COPILOT_MAX_MODEL_CALLS` | 4 | Model requests per turn |
+| `COPILOT_MAX_SOLVER_RUNS` | 3 | Full dispatch runs per turn |
+| `COPILOT_REQUEST_TIMEOUT_SECONDS` | 35 | Investigation deadline |
+| `COPILOT_DAILY_USER_LIMIT` | 10 | Gemini attempts per evaluator per Karachi day |
+| `COPILOT_DAILY_GLOBAL_LIMIT` | 40 | Gemini attempts across all evaluators per Karachi day |
+
+1. Install with `uv sync --locked` on Python 3.12. Reference-only local testing
+   requires only the enable flag. Check `GET /api/v1/copilot/capabilities`.
+2. For confirmations or AI evaluation, first review and apply migrations through
+   `20261213000100_gridpulse_copilot.sql`. Configure verified Supabase accounts
+   and the backend-only `SUPABASE_SECRET_KEY`. Verify isolation with two staging
+   accounts. Test stale changes and confirmation retries before launch.
+3. Keep Gemini evaluation separate from general consumer access. Review
+   [Google's terms](https://ai.google.dev/gemini-api/terms) and
+   [supported regions](https://ai.google.dev/gemini-api/docs/available-regions).
+   Restrict the evaluation environment and allowlist to verified professional
+   users aged 18+ in Pakistan. Do not offer it on a service likely to be accessed
+   by minors. An in-app declaration alone cannot establish eligibility. Free
+   processing is excluded for the EEA, Switzerland and UK. Google may use
+   submissions for product improvement. Use fictional examples only.
+4. Verify [pricing](https://ai.google.dev/gemini-api/docs/pricing#gemini-3.1-flash-lite),
+   [function calling](https://ai.google.dev/gemini-api/docs/function-calling) and
+   [retirement dates](https://ai.google.dev/gemini-api/docs/deprecations) before use.
+   Google lists May 7, 2027 for this model's shutdown. Revalidate before then.
+   Use a restricted key on a free project with billing disabled. Rotate any
+   disclosed key. Never use browser variables or log provider requests.
+5. Enable only after verifying the above controls. Test one short fictional
+   question with `COPILOT_MAX_MODEL_CALLS=1` and a low global budget. Record
+   outcome and quota changes without credentials. Clear the evaluator list
+   to disable external calls independently of local calculations.
 
 ## Optional Supabase setup
 
@@ -51,7 +120,8 @@ delivery uses the separate SMTP settings in the Supabase dashboard.
 
 Backend validation derives the JWT issuer from `SUPABASE_URL/auth/v1` and uses audience
 `authenticated`. Ordinary account requests use the verified user's bearer token.
-The server-only key is scoped in the application to automation, publication and account deletion.
+The server-only key is scoped to automation, publication, account deletion and
+two restricted Copilot RPCs for quota reservation and reviewed confirmations.
 Process-local caches and limits apply per API worker. Public mutations and Twin reads
 have limits of 45 requests per minute per observed peer and 240 per minute per process.
 Requests with bodies are capped at 64 KiB. Use trusted proxy configuration and shared
@@ -78,7 +148,7 @@ No environment variable or external credential is required locally. Use `service
 ## Planned hosting
 
 - Deploy `apps/web` on Vercel and set the public Render API origin before building. Vercel Hobby is intended for personal, non-commercial use and has plan limits. [Vercel Hobby plan](https://vercel.com/docs/plans/hobby).
-- Deploy `services/api` on a Render Python web service. Use a locked uv install and bind Uvicorn to `0.0.0.0` on Render's assigned port. Keep the web-origin allowlist narrow and check `/health`. Free instances have operational limitations, including idle spin-down. [Render free services](https://render.com/docs/free).
+- Deploy the Docker web service defined in `render.yaml`, with root `services/api` and health check `/health`. The image uses the uv lockfile, binds to `0.0.0.0` on Render's assigned port and includes one worker and one analysis slot. Keep the web-origin allowlist narrow. Free instances have operational limitations, including idle spin-down. [Render Docker](https://render.com/docs/docker) · [Render free services](https://render.com/docs/free).
 - Plan for Supabase Auth and Postgres with row-level security and reviewed migrations. Store provider credentials on the backend.
 - Configure Brevo and the scheduler using the launch runbook. Validate the
   weather API terms, email quotas and user opt-in before enabling daily plans.

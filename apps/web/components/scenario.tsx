@@ -1,6 +1,7 @@
-﻿"use client";
+"use client";
 
-import { useRef, useState, type FormEvent } from "react";
+import Link from "next/link";
+import { useEffect, useRef, useState, type FormEvent, type Ref } from "react";
 import { runAnalysis, type Analysis } from "../lib/analysis-api";
 import { energy, money, percent, planDate, timeOf } from "../lib/energy-view";
 import { openRecord, useWorkspace } from "../lib/use-workspace";
@@ -136,6 +137,13 @@ function ScenarioForm({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const working = useRef(false);
+  const resultHeading = useRef<HTMLHeadingElement>(null);
+  useEffect(() => {
+    if (result) {
+      resultHeading.current?.scrollIntoView({ block: "start" });
+      resultHeading.current?.focus({ preventScroll: true });
+    }
+  }, [result]);
   const c = draft.configuration;
   function update(changes: Partial<Configuration>) {
     setPreset(null);
@@ -232,14 +240,17 @@ function ScenarioForm({
   }
   return (
     <>
-      <form className="card plan-form" onSubmit={submit}>
+      <form className="card plan-form scenario-form" onSubmit={submit} onInvalidCapture={(event) => {
+        let section = (event.target as HTMLElement).closest("details");
+        while (section) {
+          section.open = true;
+          section = section.parentElement?.closest("details") ?? null;
+        }
+      }}>
         <fieldset disabled={busy}>
           <legend>{home.name}</legend>
-          <p className="profile-note">
-            Each preset starts from the reference configuration. Reset inputs to
-            start over.
-          </p>
-          <div className="compare-presets">
+          <p className="profile-note">Choose a change or edit the inputs. Each preset starts from the reference plan.</p>
+          <div className="compare-presets" role="group" aria-label="Scenario presets">
             {presets.map((name) => (
               <button
                 key={name}
@@ -251,141 +262,138 @@ function ScenarioForm({
                 {name}
               </button>
             ))}
-            <button
-              type="button"
-              className="secondary-action"
-              onClick={() => choose(null)}
-            >
-              Reset inputs
-            </button>
           </div>
-          <div className="plan-inputs">
-            <label>
-              Analysis day
-              <select
-                value={c.day_offset}
-                onChange={(e) => update({ day_offset: +e.target.value })}
-              >
-                <option value={0}>Today</option>
-                <option value={1}>Tomorrow</option>
-                {[2, 3, 4, 5].map((day) => (
-                  <option key={day} value={day}>
-                    In {day} days
-                  </option>
-                ))}
-              </select>
-            </label>
-            <label>
-              Solar source
-              <select
-                value={c.mode === "adjusted" ? c.adjusted_base : c.mode}
-                onChange={(e) => {
-                  const source = e.target.value as "live" | "synthetic";
+          <details className="scenario-inputs">
+            <summary>Edit scenario inputs</summary>
+            <div className="plan-inputs">
+              <label>
+                Analysis day
+                <select
+                  value={c.day_offset}
+                  onChange={(e) => update({ day_offset: +e.target.value })}
+                >
+                  <option value={0}>Today</option>
+                  <option value={1}>Tomorrow</option>
+                  {[2, 3, 4, 5].map((day) => (
+                    <option key={day} value={day}>
+                      In {day} days
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label>
+                Solar source
+                <select
+                  value={c.mode === "adjusted" ? c.adjusted_base : c.mode}
+                  onChange={(e) => {
+                    const source = e.target.value as "live" | "synthetic";
+                    update({
+                      mode: c.solar_multiplier === 1 ? source : "adjusted",
+                      adjusted_base: source,
+                    });
+                  }}
+                >
+                  <option value="live">Weather forecast</option>
+                  <option value="synthetic">Simulated solar</option>
+                </select>
+              </label>
+              <Numbers
+                title="Sunlight (× forecast)"
+                min={0}
+                max={3}
+                value={c.solar_multiplier}
+                set={(solar_multiplier) => {
+                  const source = c.mode === "adjusted" ? c.adjusted_base : c.mode;
                   update({
-                    mode: c.solar_multiplier === 1 ? source : "adjusted",
+                    mode: solar_multiplier === 1 ? source : "adjusted",
                     adjusted_base: source,
+                    solar_multiplier,
                   });
                 }}
-              >
-                <option value="live">Weather forecast</option>
-                <option value="synthetic">Synthetic reference</option>
-              </select>
-            </label>
-            <Numbers
-              title="Sunlight (× forecast)"
-              min={0}
-              max={3}
-              value={c.solar_multiplier}
-              set={(solar_multiplier) => {
-                const source = c.mode === "adjusted" ? c.adjusted_base : c.mode;
-                update({
-                  mode: solar_multiplier === 1 ? source : "adjusted",
-                  adjusted_base: source,
-                  solar_multiplier,
-                });
-              }}
-            />
-            <Numbers
-              title="Solar capacity (kW DC)"
-              min={0.01}
-              max={100}
-              value={c.solar.rated_dc_kw}
-              set={(rated_dc_kw) =>
-                update({ solar: { ...c.solar, rated_dc_kw } })
-              }
-            />
-            <Numbers
-              title="Battery capacity (kWh)"
-              min={0.1}
-              max={250}
-              value={c.battery.capacity_kwh}
-              set={(capacity_kwh) =>
-                update({ battery: { ...c.battery, capacity_kwh } })
-              }
-            />
-            <Numbers
-              title="Charge at midnight (%)"
-              min={c.battery.min_soc * 100}
-              max={c.battery.max_soc * 100}
-              value={Math.round(c.midnight_soc * 1000) / 10}
-              set={(value) =>
-                update({
-                  midnight_soc: value / 100,
-                  battery: { ...c.battery, initial_soc: value / 100 },
-                })
-              }
-            />
-            <Numbers
-              title="Household demand (× estimate)"
-              min={0.1}
-              max={3}
-              value={c.demand_multiplier}
-              set={(demand_multiplier) => update({ demand_multiplier })}
-            />
-            <label>
-              Outage windows (Karachi time)
-              <input
-                value={outages}
-                placeholder="18:00-22:00"
-                onChange={(e) => {
-                  setOutages(e.target.value);
-                  setPreset(null);
-                }}
               />
-            </label>
-          </div>
-          <details>
-            <summary>
-              Inverter, reserve, tariffs, appliance windows and uncertainty
-            </summary>
-            {[
-              [1, "Solar and inverter"],
-              [2, "Battery limits and reserve"],
-              [3, "Household demand and appliance windows"],
-              [4, "Tariffs and outage assumptions"],
-            ].map(([step, title]) => (
-              <details key={title}>
-                <summary>{title}</summary>
-                <HouseholdFields
-                  step={Number(step)}
-                  household={draft}
-                  set={(house) => {
-                    setDraft(house);
+              <Numbers
+                title="Solar capacity (kW DC)"
+                min={0.01}
+                max={100}
+                value={c.solar.rated_dc_kw}
+                set={(rated_dc_kw) =>
+                  update({ solar: { ...c.solar, rated_dc_kw } })
+                }
+              />
+              <Numbers
+                title="Battery capacity (kWh)"
+                min={0.1}
+                max={250}
+                value={c.battery.capacity_kwh}
+                set={(capacity_kwh) =>
+                  update({ battery: { ...c.battery, capacity_kwh } })
+                }
+              />
+              <Numbers
+                title="Charge at midnight (%)"
+                min={c.battery.min_soc * 100}
+                max={c.battery.max_soc * 100}
+                value={Math.round(c.midnight_soc * 1000) / 10}
+                set={(value) =>
+                  update({
+                    midnight_soc: value / 100,
+                    battery: { ...c.battery, initial_soc: value / 100 },
+                  })
+                }
+              />
+              <Numbers
+                title="Household demand (× estimate)"
+                min={0.1}
+                max={3}
+                value={c.demand_multiplier}
+                set={(demand_multiplier) => update({ demand_multiplier })}
+              />
+              <label>
+                Outage windows (Karachi time)
+                <input
+                  value={outages}
+                  placeholder="18:00-22:00"
+                  onChange={(e) => {
+                    setOutages(e.target.value);
                     setPreset(null);
                   }}
-                  peak={peak}
-                  setPeak={setPeak}
-                  outages={outages}
-                  setOutages={setOutages}
-                  scenario
                 />
-              </details>
-            ))}
+              </label>
+            </div>
+            <details>
+              <summary>
+                Inverter, reserve, tariffs, appliance windows and uncertainty
+              </summary>
+              {[
+                [1, "Solar and inverter"],
+                [2, "Battery limits and reserve"],
+                [3, "Household demand and appliance windows"],
+                [4, "Tariffs and outage assumptions"],
+              ].map(([step, title]) => (
+                <details key={title}>
+                  <summary>{title}</summary>
+                  <HouseholdFields
+                    step={Number(step)}
+                    household={draft}
+                    set={(house) => {
+                      setDraft(house);
+                      setPreset(null);
+                    }}
+                    peak={peak}
+                    setPeak={setPeak}
+                    outages={outages}
+                    setOutages={setOutages}
+                    scenario
+                  />
+                </details>
+              ))}
+            </details>
           </details>
           <div className="link-row">
             <button className="primary-action">
               {busy ? "Calculating plans…" : "Run scenario comparison"}
             </button>
+            <button type="button" className="text-action" onClick={() => choose(null)}>Reset inputs</button>
           </div>
         </fieldset>
       </form>
@@ -409,6 +417,7 @@ function ScenarioForm({
             result={result.scenario}
             baselineConfig={home.configuration}
             scenarioConfig={result.config}
+            headingRef={resultHeading}
           />
           <details>
             <summary>Scenario weather and simulated risk</summary>
@@ -421,6 +430,7 @@ function ScenarioForm({
           </details>
         </>
       )}
+      <p className="tool-help"><Link className="text-action" href="/energy-copilot?topic=compare">Compare with AI Copilot</Link></p>
     </>
   );
 }
@@ -430,11 +440,13 @@ function CompareScenario({
   result: a,
   baselineConfig,
   scenarioConfig,
+  headingRef,
 }: {
   reference: Analysis;
   result: Analysis;
   baselineConfig: Configuration;
   scenarioConfig: Configuration;
+  headingRef: Ref<HTMLHeadingElement>;
 }) {
   const utilization = (x: Analysis) => {
     if (x.forecast.daily_kwh <= 0.001) return "No solar";
@@ -470,19 +482,19 @@ function CompareScenario({
     }).format(n);
   const rows = [
     [
-      "Expected net grid cost",
+      "Estimated grid cost",
       money(r.optimized.expected_cost),
       money(a.optimized.expected_cost),
       delta(a.optimized.expected_cost - r.optimized.expected_cost) + " PKR",
     ],
     [
-      "Simulated essential-load coverage",
+      "Simulated chance of serving all essentials",
       percent(r.optimized.reliability),
       percent(a.optimized.reliability),
       delta(100 * (a.optimized.reliability - r.optimized.reliability)) + " pp",
     ],
     [
-      "Expected peak-period grid imports",
+      "Grid electricity used at peak prices",
       energy(r.optimized.peak_import_kwh),
       energy(a.optimized.peak_import_kwh),
       delta(a.optimized.peak_import_kwh - r.optimized.peak_import_kwh) + " kWh",
@@ -509,7 +521,7 @@ function CompareScenario({
       ) + " kWh",
     ],
     [
-      "Expected essential demand unmet",
+      "Essential electricity demand unserved",
       energy(r.optimized.expected_essential_unserved_kwh),
       energy(a.optimized.expected_essential_unserved_kwh),
       delta(
@@ -528,9 +540,16 @@ function CompareScenario({
     const item = result.plan.appliance_runs.find((run) => run.name === name);
     return item ? timeOf(item.start) + "–" + timeOf(item.end) : "Unscheduled";
   };
+  const costChange = Math.round(a.optimized.expected_cost - r.optimized.expected_cost);
   return (
     <section className="plan-results compare-result">
-      <h2>How the plan changes</h2>
+      <h2 ref={headingRef} tabIndex={-1}>How the plan changes</h2>
+      <p className="status-surface">
+        {costChange === 0
+          ? "Estimated grid cost is about the same."
+          : `${money(Math.abs(costChange))} ${costChange < 0 ? "less" : "more"} in estimated grid cost.`}{" "}
+        Simulated chance of serving all essentials goes from {percent(r.optimized.reliability)} to {percent(a.optimized.reliability)}.
+      </p>
       <p className="profile-meta">
         Reference {planDate(r.forecast.valid_from)} ({r.forecast.source}) ·
         Scenario {planDate(a.forecast.valid_from)} ({a.forecast.source}).
@@ -545,10 +564,10 @@ function CompareScenario({
         <table>
           <thead>
             <tr>
-              <th>Estimate</th>
-              <th>Reference</th>
-              <th>Scenario</th>
-              <th>Change</th>
+              <th scope="col">Estimate</th>
+              <th scope="col">Reference</th>
+              <th scope="col">Scenario</th>
+              <th scope="col">Change</th>
             </tr>
           </thead>
           <tbody>

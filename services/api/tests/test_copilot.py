@@ -5,6 +5,7 @@ import httpx
 import pytest
 
 from gridpulse.api.accounts import authenticated
+from gridpulse.core.config import Settings
 from gridpulse.forecasting.weather import KARACHI
 from gridpulse.integrations.brevo import BrevoClient
 from gridpulse.jobs.copilot import MessageInput, digest
@@ -130,6 +131,34 @@ async def test_email_request_accepts_only_the_account_recipient():
         settings.notifications_enabled = False
         assert (await client.post(path)).status_code == 503
     assert calls == [("email_account", {"action": "test", "config": {}}, "verified-token")]
+
+
+@pytest.mark.anyio
+async def test_scheduler_requires_its_configured_secret(monkeypatch):
+    scheduler_secret = "scheduler_fixture_secret_123456789"
+    settings = Settings(
+        _env_file=None,
+        SCHEDULER_SECRET=scheduler_secret,
+        SUPABASE_URL="https://example.test",
+        SUPABASE_PUBLISHABLE_KEY="sb_publishable_fixture",
+        SUPABASE_SECRET_KEY="sb_secret_fixture",
+    )
+    calls = []
+
+    async def fixture_run(_request):
+        calls.append(True)
+        return {"status": "completed", "jobs": []}
+
+    monkeypatch.setattr("gridpulse.api.automation.run_jobs", fixture_run)
+    path = "/api/v1/internal/scheduler"
+    header = "X-GridPulse-Scheduler-Secret"
+    transport = httpx.ASGITransport(create_app(settings))
+    async with httpx.AsyncClient(transport=transport, base_url="http://test") as client:
+        assert (await client.post(path)).status_code == 401
+        assert (await client.post(path, headers={header: "incorrect"})).status_code == 401
+        assert not calls
+        assert (await client.post(path, headers={header: scheduler_secret})).status_code == 200
+        assert calls == [True]
 
 
 @pytest.mark.anyio

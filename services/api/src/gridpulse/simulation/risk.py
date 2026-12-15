@@ -49,7 +49,7 @@ def scenarios(home, risk: RiskInput):
     )
 
 
-def appliance_slots(home, plan):
+def appliance_slots(home, plan, *, fixed_schedule=False, allow_islanded_supply=True):
     """Baseline picks the sunniest allowed continuous window, preferring grid availability."""
     result = []
     for i, appliance in enumerate(home.household.flexible_appliances):
@@ -59,12 +59,17 @@ def appliance_slots(home, plan):
             def score(t, length=length):
                 window = home.intervals[t : t + length]
                 return (
-                    sum(s.solar_generation_kw for s in window),
+                    sum(
+                        s.solar_generation_kw
+                        for s in window
+                        if s.grid_available or allow_islanded_supply
+                    ),
                     sum(s.grid_available for s in window),
                     -t,
                 )
 
-            start = max(candidate_starts(appliance), key=score)
+            starts = candidate_starts(appliance)
+            start = starts[0] if fixed_schedule else max(starts, key=score)
         else:
             start = int(
                 (plan.appliance_runs[i].start - home.intervals[0].start).total_seconds() // 1800
@@ -73,7 +78,9 @@ def appliance_slots(home, plan):
     return result
 
 
-def replay(home, policy, draws, plan=None):
+def replay(
+    home, policy, draws, plan=None, *, unmet_trace=None, flow_trace=None, fixed_schedule=False
+):
     """Follow planned battery power where feasible, redispatching with current observations only."""
     started = perf_counter()
     n, horizon = draws.grid.shape
@@ -87,7 +94,12 @@ def replay(home, policy, draws, plan=None):
     reserve = policy.reserve_soc * b.capacity_kwh
     energy = np.empty((n, horizon + 1))
     energy[:, 0] = b.initial_soc * b.capacity_kwh
-    runs = appliance_slots(home, plan)
+    runs = appliance_slots(
+        home,
+        plan,
+        fixed_schedule=fixed_schedule,
+        allow_islanded_supply=policy.allow_islanded_supply,
+    )
     # A baseline can see the same published day-ahead inputs as the optimizer.
     # Estimate the energy to hold for known deficits and the final target.
     required = terminal
@@ -101,6 +113,8 @@ def replay(home, policy, draws, plan=None):
             + sum(kw for first, end, kw in runs if first <= t < end)
         )
         grid_limit = policy.grid_limit_kw if slot.grid_available else 0
+        if not (slot.grid_available or policy.allow_islanded_supply):
+            continue
         deficit = max(0, demand - slot.solar_generation_kw - grid_limit)
         surplus = max(0, slot.solar_generation_kw - demand)
         if policy.allow_grid_charging:
@@ -117,11 +131,13 @@ def replay(home, policy, draws, plan=None):
     total_cost, throughput, peak_import, shed_e, shed_total = np.zeros((5, n))
     for t, slot in enumerate(home.intervals):
         stored = energy[:, t]
-        pv = draws.pv[:, t]
+        inverter_available = draws.grid[:, t] | policy.allow_islanded_supply
+        pv = draws.pv[:, t] * inverter_available
         essential = draws.essential[:, t]
         fixed = draws.fixed[:, t]
         connection = draws.grid[:, t] * policy.grid_limit_kw
         p_dis = np.minimum(b.max_discharge_kw, np.maximum(0, stored - floor) / discharge_factor)
+        p_dis *= inverter_available
         p_ch = np.minimum(b.max_charge_kw, np.maximum(0, ceiling - stored) / charge_factor)
         # First allocate actual service under the maximum feasible AC supply.
         available = connection + np.minimum(inv, pv + p_dis)
@@ -222,9 +238,16 @@ def replay(home, policy, draws, plan=None):
         energy[:, t + 1] = np.clip(end_energy, floor, ceiling)
         ess_loss = np.maximum(0, essential - served_e)
         shed_e += HALF_HOUR * ess_loss
-        shed_total += HALF_HOUR * (
+        interval_loss = HALF_HOUR * (
             ess_loss + np.maximum(0, fixed - served_f) + scheduled - served_appliances
         )
+        shed_total += interval_loss
+        if unmet_trace is not None:
+            unmet_trace.append(interval_loss.copy())
+        if flow_trace is not None:
+            flow_trace.append(
+                (imports, exports, curtailed, charge, discharge, ess_loss, interval_loss)
+            )
         price = (
             slot.export_price_per_kwh
             if policy.export_price_per_kwh is None

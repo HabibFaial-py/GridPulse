@@ -13,22 +13,23 @@ export default async function Page({
   if (mode !== "account") redirect("/login");
   return (
     <section className="dashboard product">
-      <h1>Account</h1>
+      <h1>My Account</h1>
+      <p className="profile-meta">Manage access to your account and the household data saved there.</p>
       {(await searchParams).logout === "error" && (
         <p role="alert">Sign-out could not be completed. Try again.</p>
       )}
       <div className="card notice">
-        <p>Manage your cloud households, analysis history and preferences.</p>
+        <h2>Households and preferences</h2>
         <p className="link-row">
-          <Link className="secondary-action" href="/settings">
-            Account settings
+          <Link className="primary-action" href="/settings">
+            Open App Settings
           </Link>
           <Link className="secondary-action" href="/onboarding">
             Add a household
           </Link>
         </p>
         <form action={logout}>
-          <button className="primary-action">Sign out</button>
+          <button className="text-action">Sign out</button>
         </form>
       </div>
       <DeleteAccount />

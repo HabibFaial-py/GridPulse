@@ -1,5 +1,207 @@
 # Project status
 
+## V2.5 · Energy Guide and major feature freeze
+
+- S5.1 verified hosted login, refresh-token use, redirects, synthetic household and analysis persistence, API bill CRUD, and SmartScan save for Account B. Synthetic fixtures were cleaned up and authenticated browser contexts closed. Account A's hosted provider returned `invalid_credentials`. Bidirectional isolation and inbox verification remain open. See `docs/STABILIZATION.md`.
+
+- S4.2 added API body-read deadlines and privacy headers on Auth callbacks. Browser smoke checks covered guest redirects, CORS, and scheduler rejection. A disposable PostgreSQL fixture passed owner-scoped bill CRUD, shared Copilot quota, plan confirmation and notification preference tests. The prior Linux API image passed a constrained offline smoke test at 181.2 MiB peak RSS. Hosted two-account testing and Brevo sender access remain open. Evidence and priorities are in `docs/STABILIZATION.md`.
+
+- Energy Guide ships with citation-backed retrieval. Two quota-gated plain-generation attempts fell back, including an upstream HTTP 400 with Copilot's output cap. The optional Guide pathway was disabled before quota reservation. See `docs/STABILIZATION.md` for sanitized timings.
+
+- Published a local, read-only SQLite FTS5 index with 28 reviewed notes from
+  21 official sources. The 96 KiB index and source manifests are in the Python
+  wheel. Raw acquisitions, extracted text and OCR results stay in the ignored
+  D: drive cache. Current questions exclude archive records and date-sensitive
+  answers abstain after the review window.
+- The new `/energy-guide` page supports English, Urdu and Roman Urdu search,
+  suggested questions, source links and citations. Real Chrome checks at
+  1365 and 390 pixels covered navigation, search, citations, reset, an
+  unsupported question, refresh, back/forward and guest authorization.
+  Signed-in Gemini access was exercised with a mocked verified account and
+  provider. The local Gemini key and evaluator list were absent.
+- 22 focused API tests passed with the existing Starlette warning. The tests
+  included 12 expected first-citation checks, archival and stale-source
+  filtering, authentication, protected provider inputs, quotas and forged
+  citations. Web typecheck, ESLint and the production build passed. A 20-request
+  local sample recorded 9.37 ms median and 16.27 ms p95, with 144.4 MiB peak
+  working set for the shared API process.
+- Major feature development is frozen. Source maintenance, hosted verification
+  and UX follow-ups are in the [stabilization backlog](ENERGY_GUIDE.md#stabilization-backlog).
+- The 13 December S1 Playwright audit used Chrome at 1440 and 390 px against
+  the local web app and API. Health checks returned HTTP 200. Browser runs
+  covered guest planning, a 48-interval schedule, scenarios, Copilot, SmartScan,
+  investment comparison, Guide citations and an email preview. The browser
+  retained its previous plan during an injected HTTP 503. The
+  [audit report](STABILIZATION.md) records one P1 stale forecast result, six
+  P2 findings and the limits on authenticated checks.
+- S2 resolved all seven audit findings and protected returning guest households
+  from the default setup form. Playwright verified 1440 and 390 px layouts,
+  delayed forecast responses, guest routing, and live local scenario and
+  investment comparisons. Web typecheck and lint passed, as did 18 Vitest tests
+  and six focused API tests on Python 3.12. See the [S2 results](STABILIZATION.md#s2-resolutions--13-december-2026).
+- S3 simplified the household planning interface. Playwright verified responsive
+  layouts, guest persistence, navigation, live planning and comparisons,
+  SmartScan correction and Guide citations. Web typecheck, lint, 18 Vitest tests
+  and one production build passed. See the [S3 audit and screenshots](STABILIZATION.md#s3-consumer-interface-refinement--14-december-2026).
+- S4.1 verified the hosted Supabase Auth project and dry-ran two pending
+  Copilot and SmartScan migrations. The Linux Docker build, non-root package smoke,
+  Next.js production build and 32 focused API tests passed. Public-reference
+  Copilot and Guide retrieval passed locally. The user approved the two
+  production migrations. After Docker storage was relocated, the five-file
+  backup on D: passed offline validation. The dry run matched only the approved
+  migrations, which were applied. Production history, RLS, RPC grants and
+  six existing Auth and household table fingerprints passed verification.
+  Recovery steps, authorized test accounts and Gemini configuration are in the
+  [S4.1 integration checklist](STABILIZATION.md#s41-cloud-configuration-and-activation--14-december-2026).
+- The local API completed an authenticated Gemini reference investigation and
+  follow-up. Supabase persisted five attempts and blocked further generation
+  under a temporary local cap. Two live Guide attempts fell back to reviewed
+  citations. The configured API caps were restored after the check.
+
+## V2.4 · Historical simulation and solar investment
+
+- Added the Solar Investment Planner, Historical Performance, print-to-PDF
+  feasibility reports and a public, local-only Copilot benchmark tool. The
+  planner uses up to four quotes and an existing-system reference, modeled
+  islanded supply, budget and service limits, nominal cash flows, battery
+  fade and replacement, and three sensitivity cases. See the
+  [methodology](HISTORICAL_INVESTMENT.md).
+- Acquired 2024 Karachi ERA5, April–May 2019 ERA5 and June 14–16, 2026 ERA5
+  plus three individually initialized ECMWF IFS runs. These caches are
+  ignored by Git. The 2024 irradiation check preserved all 8,784 hourly
+  GTI values to within 2.3 × 10⁻¹³ Wh/m² after half-hour allocation.
+- The local research CLI simulated 366 consecutive days per strategy across
+  five strategies in 76.109 s and 143.6 MiB peak RSS. The weighted 12-day
+  comparison took 1.875 s and 138.7 MiB. Weighted rule-based expenditure was
+  15.82% above the detailed year and PV generation was 6.82% below. Forecast
+  replay ran three days using individually archived runs and a conservative
+  dissemination allowance. Five measured PRECON days were evaluated in
+  a separate constructed scenario.
+- The browser's three-quote example took 4.906–8.422 s across two verified
+  runs. The API process peaked at 148.5 MiB. The illustrative 5 kWp / 5 kWh option met two hours of
+  backup at PKR 900,000 upfront, PKR 125,136 estimated first-year savings,
+  and an 8.0-year central simple payback. The 10 kWh quote had higher
+  discounted lifetime cost despite greater modeled first-year savings.
+  Chrome verified 1365-pixel and 390-pixel layouts, the historical page and
+  the [generated PDF](v24-feasibility-example.pdf). A missing archive required
+  explicit selection of synthetic weather before continuing.
+- Ruff and 109 API tests passed, with one existing Starlette warning.
+  Web typecheck, lint, 18 tests and production build passed. A Python wheel
+  included the PRECON profile and public benchmark. The archive is optional
+  on a hosted runtime, which can still show published benchmarks and use
+  explicitly illustrative inputs. Hosted latency and the deferred V2.7
+  production configuration were outside this verification.
+
+## V2.3.5 · Activation and stabilization
+
+- Local API enables public-reference AI Copilot with private context disabled.
+  Live local HTTP turns completed PRECON demand estimation, MILP dispatch and
+  plan proposal in 132 ms and 123 ms. A separate outage follow-up raised
+  initial charge to 80% and reduced simulated unmet demand from 5.148 to
+  4.198 kWh. Gemini requests and private household
+  requests returned 403, and an invalid replan returned 422. The Gemini key
+  and evaluator allowlist are missing. Provider availability and hosted quota
+  enforcement still need a live evaluation.
+- The workspace calls `/energy-copilot` AI Copilot and `/copilot` Daily
+  Briefing. Bill review groups optional dates, meter and tariff details,
+  charges and printed history. Validation opens the relevant group.
+  Chrome at 390 and 1365 pixels verified PDF text and scanned PDF extraction
+  across the two sizes. The mobile check corrected a date error, confirmed
+  a changed usage value and reloaded the saved guest record.
+  The public [LONGi Hi-MO 6 multi-model datasheet](https://static.longi.com/Hi_MO_6_Explorer_LR_5_72_HTH_560_585_M_V03_UT_b3ca936148.pdf#page=2)
+  opened in the scanner, but no panel fields were populated. Manual entry
+  remains available for this table layout.
+- The bill migration applied in disposable PGlite. Owner insert, read, edit
+  and delete passed under the authenticated SQL role. A second simulated
+  identity could neither read nor change that bill. Hosted Supabase Auth and a
+  remote migration dry run remain pending. No staging project or authorized
+  staging test accounts were configured.
+- Focused API pytest checks passed (11 tests), as did web typecheck, lint,
+  SmartScan tests (6) and `npm.cmd run build`. `uv build --wheel` confirmed
+  that the 2,333-byte PRECON median estimate ships in the Python package.
+  A local `docker build` on the Render Dockerfile stopped when Docker's
+  filesystem turned read-only during SciPy extraction.
+
+## V2.3 · SmartScan and electricity bills · 13 December 2026
+
+[SmartScan](SMARTSCAN.md) reads documents with PDF.js 6.5.438 and
+Tesseract.js 7.0.0 in the browser and reviews the values before applying
+them to the setup draft or saving them to bill history. Guest storage,
+account-scoped bill routes, monthly comparisons and the existing PRECON
+calibration path are integrated. Energy Copilot links to the tools.
+
+- `uv run --locked pytest -q --tb=short` passed 105 tests with one
+  Starlette TestClient deprecation warning. Ruff lint and format checks passed.
+- `npm.cmd run typecheck`, `npm.cmd test` (18 tests), `npm.cmd run lint`
+  and `npm.cmd run build` passed. The production build finished with a
+  local Turbopack cache-write warning due to disk space.
+- After moving to `D:\GridPulse-Workspace`, the web and API processes had
+  launch commands referencing the new workspace. HTTP checks returned 200
+  for `/`, `/dashboard`, `/bills`, `/health` and
+  `/api/v1/demo/reference-household`. `POST /api/v1/demo/optimize` returned
+  an optimal synthetic plan. Web typecheck, lint and all 18 tests passed
+  again, as did all 105 API tests and both Ruff checks.
+- Local PGlite applied the bill migration and tested duplicate periods,
+  field constraints, editing and deleting records, cross-account isolation,
+  foreign household rejection and account deletion cascade.
+  Hosted Supabase storage is unverified. No remote migration was applied.
+- Seven synthetic fixtures cover a digital PDF, a scanned PDF, a bill image,
+  three equipment labels and an unclear image. In the final local Chrome
+  run the three bill variants each read 212 kWh and PKR 12,915.50 in about
+  0.31, 2.90 and 1.89 seconds respectively. All three equipment categories
+  yielded the tested ratings. The unclear fixture stayed unclassified.
+  Chrome also read the same synthetic label from JPEG and WebP
+  conversions and returned to review when a scan was cancelled.
+- Chrome verified guest bill create, edit, reload and delete, a 390-pixel
+  layout without horizontal overflow, and no external recognition requests.
+  Confirmed settings persisted as 10.24 kWh battery and 6.6 kWp solar.
+  A reviewed 300 kWh 30-day input produced a 10 kWh representative
+  day and an optimal MILP plan. Evaluation used synthetic files, not
+  customer bills. [Desktop review](screenshots/smartscan-desktop-review.png),
+  [mobile history](screenshots/smartscan-mobile-history.png) and
+  [equipment confirmation](screenshots/smartscan-mobile-equipment.png).
+
+## V2.2 · Energy Copilot · 13 December 2026
+
+Implemented the [nine-tool agent](COPILOT.md) on `v2/demand-intelligence`.
+The existing V2.1 work remains in the working tree. The new workspace is
+`/energy-copilot`. Daily notifications still use `/copilot`. Both Copilot
+activation and private local context default off. No deployment or hosted
+database changes were made.
+
+- Python 3.12.16, service-local uv environment. `uv run --locked pytest -q --tb=short`
+  passed 104 tests with one Starlette TestClient deprecation warning.
+  `ruff check src tests` and `ruff format --check src tests` passed (57 files).
+- In `apps/web`, `npm.cmd run typecheck`, `npm.cmd run lint`, `npm.cmd test`
+  (12 tests) and `npm.cmd run build` passed. Chrome at 1340 and 390 pixels
+  verified scenario selection, reset, a Roman Urdu follow-up and a replan
+  excluding a completed washer. [Desktop](screenshots/copilot-desktop.png),
+  [comparison](screenshots/copilot-comparison.png), [mobile](screenshots/copilot-mobile.png)
+  and [plan review](screenshots/copilot-plan.png).
+- Single local samples with synthetic solar took 19 ms for an essentials-only
+  outage, 88 ms for demand plus dispatch and proposal, and 126 ms for a
+  three-battery comparison. A live Open-Meteo, PRECON and MILP turn for
+  Karachi on 14 December took 858 ms. These measurements exclude Gemini.
+- A mock provider and the locked Google SDK with intercepted HTTP verified
+  tool rounds, signature and call ID preservation, restricted input and no
+  retry on 429. No live Gemini requests were made. Local PostgreSQL checks
+  covered migration, quotas, RLS and idempotent confirmation. Hosted auth,
+  RLS and Gemini eligibility, access and latency still need staging verification.
+  See [launch evidence](LAUNCH_RUNBOOK.md).
+
+## V2.1 · Demand estimates
+
+The development branch includes isolated Python training, 31 PRECON homes,
+six private Karachi research homes and an opt-in 48-slot demand estimate.
+The PRECON median profile achieved lower held-out MAE than the fitted
+regressions. See [evaluation and limitations](ML_MODEL_CARD.md).
+
+Local checks passed for the locked training pipeline, repeat export, 97 backend
+tests, 12 web tests, lint, TypeScript and the Next.js production build. A
+mobile Chrome guest session used a live solar forecast, a 600 kWh monthly
+input, two appliances and 500 simulated scenarios. Its 20 kWh plan survived
+a reload. Hosted account sign-in and cloud persistence require separate verification.
+
 ## Render CORS configuration
 
 `GRIDPULSE_CORS_ORIGINS` accepts a single URL, comma-separated URLs or a JSON

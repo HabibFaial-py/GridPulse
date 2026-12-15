@@ -20,7 +20,7 @@ export default function MarketingLayout({ children }: { children: ReactNode }) {
             <Link className="consumer-sign-in" href="/login">
               Sign in
             </Link>
-            <Link className="primary-action" href="/onboarding">
+            <Link className="text-action" href="/onboarding">
               Get started
             </Link>
           </div>
@@ -45,6 +45,7 @@ export default function MarketingLayout({ children }: { children: ReactNode }) {
           <nav aria-label="Product links">
             <Link href="/onboarding">Plan my home</Link>
             <Link href="/outage">Check battery backup</Link>
+            <Link href="/calculator">Energy calculators</Link>
             <Link href="/twin">Explore the reference home</Link>
           </nav>
           <nav aria-label="Account links">

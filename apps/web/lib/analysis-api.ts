@@ -5,6 +5,21 @@ const number = z.number();
 const series = z.array(number).length(48);
 const bands = z.array(z.array(number).length(49)).length(3);
 export const forecastSchema = z.object({
+  demand: z
+    .object({
+      date: z.iso.date(),
+      source: z.enum(["manual", "PRECON"]),
+      fallback: z.boolean(),
+      kw: series,
+      daily_kwh: number,
+      peak_kw: number,
+      lower_kw: series.nullish(),
+      upper_kw: series.nullish(),
+      version: z.string().nullish(),
+      model: z.string().nullish(),
+      assumption: z.string(),
+    })
+    .nullish(),
   mode: z.enum(["live", "adjusted", "synthetic"]),
   source: z.string(),
   status: z.enum(["live", "cached", "stale", "synthetic"]),
@@ -103,6 +118,7 @@ export async function runAnalysis(payload: object, signal: AbortSignal) {
 
 const replanSchema = z
   .object({
+    demand_warning: z.string().nullish(),
     starts_at: z.iso.datetime({ offset: true }),
     start_slot: z.number().int().min(1).max(47),
     plan: dispatchBodySchema.extend({
@@ -136,9 +152,14 @@ const replanSchema = z
   );
 export type ReplanResult = z.infer<typeof replanSchema>;
 
-export async function runReplan(payload: object) {
+export async function runReplan(payload: object, signal?: AbortSignal) {
+  const timeout = AbortSignal.timeout(55_000);
   return replanSchema.parse(
-    await post("replan", payload, AbortSignal.timeout(55_000)),
+    await post(
+      "replan",
+      payload,
+      signal ? AbortSignal.any([signal, timeout]) : timeout,
+    ),
   );
 }
 

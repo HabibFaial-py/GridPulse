@@ -10,10 +10,13 @@ from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
 
+from gridpulse.api import agent, bills
 from gridpulse.api.accounts import router as account_router
 from gridpulse.api.analysis import router as analysis_router
 from gridpulse.api.automation import router as automation_router
 from gridpulse.api.errors import ErrorResponse, error_response, register_error_handlers
+from gridpulse.api.guide import router as guide_router
+from gridpulse.api.investment import router as investment_router
 from gridpulse.api.limits import RequestLimits
 from gridpulse.api.routes import router
 from gridpulse.api.twin import TwinCache
@@ -44,8 +47,13 @@ def create_app(settings: Settings | None = None) -> CORSMiddleware:
     register_error_handlers(app)
     app.include_router(router)
     app.include_router(analysis_router)
+    app.include_router(guide_router)
+    app.include_router(investment_router)
     app.include_router(automation_router)
     app.include_router(account_router)
+    app.include_router(bills.router)
+    app.include_router(agent.router)
+    agent.initialize(app, settings)
     app.include_router(twin_router)
     app.state.cloud = SupabaseRepository(settings)
     app.state.brevo = BrevoClient(
@@ -56,6 +64,7 @@ def create_app(settings: Settings | None = None) -> CORSMiddleware:
     )
     app.state.twin = TwinCache()
     app.state.weather = WeatherProvider(settings.weather_cache_seconds)
+    app.state.history_cache = settings.history_cache
     app.state.analysis_slots = asyncio.Semaphore(settings.analysis_concurrency)
 
     @app.exception_handler(CloudError)

@@ -54,8 +54,14 @@ export function NotificationSettings({
   homes: Household[];
   preferences: Preferences;
 }) {
+  const section = useRef<HTMLElement>(null);
+  useEffect(() => {
+    if (window.location.hash === "#email-notifications") {
+      section.current?.scrollIntoView({ block: "start" });
+    }
+  }, []);
   return (
-    <section className="card notice" id="email-notifications">
+    <section className="card notice" id="email-notifications" ref={section}>
       <h2>Email notifications</h2>
       {mode === "account" ? (
         <EmailControls homes={homes} preferences={preferences} />
@@ -63,7 +69,7 @@ export function NotificationSettings({
         <p className="profile-note">
           Sign in with a verified email address to receive daily plans.{" "}
           <Link className="text-action" href="/copilot">
-            Preview an email from your analysis
+            Preview an email in Daily Briefing
           </Link>
           .
         </p>
@@ -255,7 +261,7 @@ function EmailControls({
       </form>
       <div className="link-row">
         <Link href="/copilot" className="secondary-action">
-          Preview an email
+          Open Daily Briefing
         </Link>
         {canTest && (
           <button

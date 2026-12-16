@@ -239,6 +239,8 @@ function Wizard({
         savedId.current = saved.id;
         // Saving must succeed independently of weather and solver availability.
         // A fresh navigation reads the just-saved household instead of a prefetched route.
+        // Intentional full reload after a cloud mutation; do not reuse a stale prefetched workspace.
+        // eslint-disable-next-line @next/next/no-location-assign-relative-destination
         window.location.assign("/dashboard?installation=" + encodeURIComponent(saved.id));
       } else {
         await validation(payload.configuration);

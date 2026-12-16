@@ -126,3 +126,15 @@
   .gp-nav[data-open="true"] { display: grid; }
   .gp-nav a { min-height: 2.75rem; }
 }
+
+.gp-welcome-form { display: grid; gap: 1rem; margin-top: 1.25rem; }
+.gp-welcome-form label { display: grid; gap: .35rem; font-weight: 600; font-size: .9rem; }
+.gp-welcome-form input, .gp-welcome-form select { width: 100%; min-height: 2.75rem; }
+.gp-welcome-form .link-row { flex-wrap: wrap; align-items: center; }
+.gp-welcome-form .link-row > * { flex: 1 1 auto; text-align: center; }
+.gp-welcome-progress { height: .35rem; border-radius: 1rem; background: #dce9df; overflow: hidden; margin: .75rem 0 1.25rem; }
+.gp-welcome-progress span { display: block; height: 100%; border-radius: inherit; background: #36734e; }
+@media (prefers-reduced-motion: no-preference) {
+  .gp-welcome-progress span { transition: width 200ms ease; }
+  .gp-welcome-fields { animation: gp-content-enter 180ms ease-out; }
+}

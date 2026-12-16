@@ -39,10 +39,11 @@ export async function accountMode() {
 export async function afterSignIn(
   client: NonNullable<Awaited<ReturnType<typeof supabaseServer>>>,
 ) {
-  // The signed-in user's database policies limit this query to their households.
-  const { data, error } = await client
-    .from("household_installations")
-    .select("id")
-    .limit(1);
-  return !error && data?.length === 0 ? "/onboarding" : "/dashboard";
+  // Welcome is a preference, never an authorization or household gate.
+  const { data: { user } } = await client.auth.getUser();
+  if (!user) return "/login";
+  const welcome = user.user_metadata?.gridpulse_welcome;
+  return welcome?.status === "completed" || welcome?.status === "skipped"
+    ? "/dashboard"
+    : "/welcome";
 }

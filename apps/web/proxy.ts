@@ -4,7 +4,7 @@ import { authConfig, authCookieOptions } from "./lib/auth-config";
 
 const workspacePaths = [
   "/dashboard", "/copilot", "/energy-copilot", "/energy-guide", "/bills",
-  "/onboarding", "/household", "/schedule", "/outage", "/investment",
+  "/welcome", "/onboarding", "/household", "/schedule", "/outage", "/investment",
   "/what-if", "/risk", "/history", "/historical-performance", "/settings", "/account",
 ];
 function within(path: string, root: string) {
@@ -65,6 +65,7 @@ export const config = {
     "/investment",
     "/historical-performance",
     "/bills",
+    "/welcome",
     "/onboarding",
     "/household",
     "/schedule",

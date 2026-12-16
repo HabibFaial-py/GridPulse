@@ -24,6 +24,9 @@ export default async function Page({
           <Link className="primary-action" href="/settings">
             Open App Settings
           </Link>
+          <Link className="secondary-action" href="/welcome?edit=1">
+            Edit welcome profile
+          </Link>
           <Link className="secondary-action" href="/onboarding">
             Add a household
           </Link>

@@ -265,7 +265,7 @@ export function WorkspaceDashboard({
       {state && !home && (
         <section className="home-empty card">
           <p className="gp-eyebrow">YOUR ENERGY WORKSPACE</p>
-          <h2>{view === "dashboard" ? "Welcome to GridPulse" : view === "schedule" ? "Build your first energy plan" : "Understand your outage risk"}</h2>
+          <h2>{view === "dashboard" ? (state.preferences.display_name.trim() ? "Welcome, " + state.preferences.display_name.trim() : "Welcome to GridPulse") : view === "schedule" ? "Build your first energy plan" : "Understand your outage risk"}</h2>
           <p className="profile-meta">
             {view === "dashboard"
               ? "Explore your tools now. Add your household when you are ready for personalized energy forecasts and backup plans."

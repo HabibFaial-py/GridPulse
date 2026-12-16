@@ -264,14 +264,18 @@ export function WorkspaceDashboard({
       )}
       {state && !home && (
         <section className="home-empty card">
-          <h2>Set up your first home</h2>
+          <p className="gp-eyebrow">YOUR ENERGY WORKSPACE</p>
+          <h2>{view === "dashboard" ? "Welcome to GridPulse" : view === "schedule" ? "Build your first energy plan" : "Understand your outage risk"}</h2>
           <p className="profile-meta">
-            Start with your solar, battery and a few household estimates. You
-            can enter exact equipment settings later.
+            {view === "dashboard"
+              ? "Explore your tools now. Add your household when you are ready for personalized energy forecasts and backup plans."
+              : view === "schedule"
+                ? "Plan when to run appliances and charge your battery using your own equipment and solar estimates."
+                : "Estimate how your household handles power cuts using your own battery and electricity settings."}
           </p>
           <div className="link-row">
             <Link href="/onboarding" className="primary-action">
-              Set up my home <EnergyIcon name="arrow" />
+              Add my household <EnergyIcon name="arrow" />
             </Link>
  
           </div>
@@ -281,6 +285,19 @@ export function WorkspaceDashboard({
               : "Guest plans and household details stay on this device."}
           </p>
  
+        </section>
+      )}
+      {state && !home && view === "dashboard" && (
+        <section className="gp-overview" aria-label="Explore your tools">
+          <h2>What would you like to do?</h2>
+          <div className="gp-task-grid">
+            <Link href="/schedule"><EnergyIcon name="plan" /><strong>Plan energy</strong><span>Schedule appliances around solar and tariffs</span></Link>
+            <Link href="/outage"><EnergyIcon name="battery" /><strong>Check backup</strong><span>Understand how long your battery could last</span></Link>
+            <Link href="/bills"><EnergyIcon name="grid" /><strong>Scan a bill</strong><span>Upload or enter your electricity bill</span></Link>
+            <Link href="/energy-guide"><EnergyIcon name="sun" /><strong>Ask the Energy Guide</strong><span>Explore reviewed electricity and solar sources</span></Link>
+            <Link href="/investment"><EnergyIcon name="sun" /><strong>Evaluate solar</strong><span>Explore equipment and investment assumptions</span></Link>
+            <Link href="/what-if"><EnergyIcon name="sliders" /><strong>Compare scenarios</strong><span>See how changing equipment affects your plan</span></Link>
+          </div>
         </section>
       )}
       {home && (

@@ -88,3 +88,41 @@
   .gp-chat-compose-row { flex-wrap: wrap; }
   .gp-chat-thread { max-height: 54dvh; }
 }
+
+
+/* Lightweight interaction polish; no dependencies or simulated energy data. */
+.gp-auth-intro {
+  background: radial-gradient(ellipse at 8% 95%, #2c6446 0%, transparent 55%), #142c24;
+}
+.gp-auth-main .auth-card { box-shadow: 0 18px 55px #193f2518; }
+.gp-main .home-empty { background: linear-gradient(125deg, #fafffa, #e8f3e9); border-color: #c8ddcc; }
+.gp-main .home-empty .gp-eyebrow { margin-bottom: .6rem; }
+.gp-main .gp-task-grid > a { border-color: #d0dfd3; box-shadow: 0 2px 6px #193f2508; }
+.gp-task-grid > a > svg { color: #36734e; width: 24px; height: 24px; }
+.gp-chat-starters button { background: #f5faf5; }
+.gp-chat-compose:focus-within { border-color: #65936e; box-shadow: 0 0 0 3px #65936e18; }
+.gp-nav-toggle { display: none; }
+@media (prefers-reduced-motion: no-preference) {
+  .gp-auth-main .auth-card, .gp-chat-exchange { animation: gp-content-enter 180ms ease-out; }
+  .gp-nav a, .gp-task-grid > a, .gp-chat-starters button, .gp-main .primary-action, .gp-main .secondary-action, .gp-auth-main button {
+    transition: background-color 180ms ease, border-color 180ms ease, box-shadow 180ms ease, color 180ms ease, transform 180ms ease;
+  }
+  .gp-main .primary-action:not(:disabled):active, .gp-main .secondary-action:not(:disabled):active, .gp-auth-main button:not(:disabled):active { transform: scale(.985); }
+  @media (hover: hover) {
+    .gp-task-grid > a:hover { transform: translateY(-2px); box-shadow: 0 7px 18px #193f2512; }
+  }
+}
+@keyframes gp-content-enter {
+  from { opacity: .75; transform: translateY(5px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@media (max-width: 900px) {
+  .gp-nav-toggle {
+    display: flex; justify-content: space-between; align-items: center; gap: .65rem;
+    background: #254b38; color: #f0fff2; border: 1px solid #53745e; border-radius: .55rem;
+    min-height: 2.75rem; padding: .5rem .75rem; font: inherit; cursor: pointer;
+  }
+  .gp-nav[data-open="false"] { display: none; }
+  .gp-nav[data-open="true"] { display: grid; }
+  .gp-nav a { min-height: 2.75rem; }
+}

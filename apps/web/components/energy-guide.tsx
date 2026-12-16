@@ -41,21 +41,31 @@ const answerSchema = z.object({
 type GuideAnswer = z.infer<typeof answerSchema>;
 
 async function ask(input: object, signal: AbortSignal) {
-  const base = process.env.NEXT_PUBLIC_API_BASE_URL || "http://127.0.0.1:8000";
+  const base = process.env.NEXT_PUBLIC_API_BASE_URL ||
+    (process.env.NODE_ENV === "development" ? "http://127.0.0.1:8000" : "");
+  if (!base) throw new Error("The energy service is not configured. Please try again later.");
   const url = new URL("/api/v1/guide/search", base);
-  const response = await fetch(url, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    cache: "no-store",
-    body: JSON.stringify(input),
-    signal: AbortSignal.any([signal, AbortSignal.timeout(15_000)]),
-  });
-  const body = await response.json();
+  let response: Response;
+  try {
+    response = await fetch(url, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      cache: "no-store",
+      body: JSON.stringify(input),
+      signal: AbortSignal.any([signal, AbortSignal.timeout(60_000)]),
+    });
+  } catch (cause) {
+    if (signal.aborted) throw cause;
+    throw new Error("The energy service could not respond. It may be starting up. Please try again.");
+  }
+  const body: unknown = await response.json().catch(() => null);
   if (!response.ok) {
     const error = z.object({ error: z.object({ message: z.string() }) }).safeParse(body);
-    throw new Error(error.success ? error.data.error.message : "The guide is temporarily unavailable.");
+    throw new Error(error.success ? error.data.error.message : "The guide is temporarily unavailable. Please try again.");
   }
-  return answerSchema.parse(body);
+  const parsed = answerSchema.safeParse(body);
+  if (!parsed.success) throw new Error("The guide returned an unexpected response. Please try again.");
+  return parsed.data;
 }
 
 function Sources({ answer }: { answer: GuideAnswer }) {
@@ -186,7 +196,7 @@ export function EnergyGuide() {
             </article>
           </div>
         ))}
-        {waiting && <div className="gp-chat-exchange"><div className="gp-chat-user" dir="auto"><span>You</span><p>{waiting}</p></div><p role="status" className="gp-chat-answer">Checking reviewed sources…</p></div>}
+        {waiting && <div className="gp-chat-exchange"><div className="gp-chat-user" dir="auto"><span>You</span><p>{waiting}</p></div><p role="status" className="gp-chat-answer">Checking reviewed sources… The service may take a little longer to wake up.</p></div>}
         <div ref={end} />
       </div>
       <form className="gp-chat-compose" onSubmit={submit}>

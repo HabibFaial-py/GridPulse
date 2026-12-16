@@ -6,7 +6,6 @@ import { useRef, useState, type FormEvent } from "react";
 import { runAnalysis } from "../lib/analysis-api";
 import {
   cloud,
-  cloudRun,
   defaultHousehold,
   guestEntry,
   keys,
@@ -52,6 +51,17 @@ export function Setup({ mode, edit = false }: { mode: Mode; edit?: boolean }) {
         (h) => h.id === (selected || state.preferences.default_installation_id),
       ) ?? state.homes[0])
     : undefined;
+  if (edit && mode === "account" && !home) {
+    return (
+      <section className="dashboard product">
+        <h1>My household</h1>
+        <div className="card notice">
+          <p>You have not saved a household yet. Add your equipment and electricity details to personalize your plans.</p>
+          <Link className="primary-action" href="/onboarding">Set up my household</Link>
+        </div>
+      </section>
+    );
+  }
   const returningHome = !edit && mode !== "account" && state.homes[0];
   if (returningHome) {
     return (
@@ -70,10 +80,10 @@ export function Setup({ mode, edit = false }: { mode: Mode; edit?: boolean }) {
   }
   return (
     <section className="dashboard product setup-page">
-      <h1>{edit ? "My Home" : "Set up your energy plan"}</h1>
+      <h1>{edit ? "My household" : "Set up your household"}</h1>
       <p className="profile-meta">
         {edit ? "Update your equipment, electricity use and outage settings. " : "Start with your solar panels and battery. "}
-        {mode === "account" ? "Changes are saved to your account." : "Your plans and settings stay in this browser."}
+        {mode === "account" ? "Save your household first, then calculate a plan whenever you are ready." : "Your plans and settings stay in this browser."}
       </p>
       {edit && state.homes.length > 1 && (
         <label className="inline-field">
@@ -225,12 +235,13 @@ function Wizard({
           id ? "PATCH" : "POST",
           payload,
         );
+        if (!saved.id) throw new Error("The saved household could not be identified. Reload your account before retrying.");
         savedId.current = saved.id;
-        if (!edit) {
-          planning = true;
-          await cloudRun(saved.id!);
-        }
-        router.push("/dashboard?installation=" + saved.id);
+        // Saving must succeed independently of weather and solver availability.
+        // A fresh navigation reads the just-saved household instead of a prefetched route.
+        // Intentional full reload after a cloud mutation; do not reuse a stale prefetched workspace.
+        // eslint-disable-next-line @next/next/no-location-assign-relative-destination
+        window.location.assign("/dashboard?installation=" + encodeURIComponent(saved.id));
       } else {
         await validation(payload.configuration);
         putLocal(keys.house, payload);
@@ -501,7 +512,7 @@ function Wizard({
             </label>
             <div className="link-row">
               <button className="primary-action">
-                {busy ? "Creating your energy plan…" : "Create energy plan"}
+                {busy ? "Saving household…" : "Save household and open dashboard"}
               </button>
               <button
                 type="button"
@@ -630,12 +641,12 @@ function Wizard({
             )}
             <button className="primary-action">
               {busy
-                ? "Saving and calculating…"
+                ? "Saving household…"
                 : step < 5
                   ? "Continue"
                   : edit
                     ? "Save household"
-                    : "Save and generate analysis"}
+                    : "Save household and open dashboard"}
             </button>
           </div>
         </fieldset>

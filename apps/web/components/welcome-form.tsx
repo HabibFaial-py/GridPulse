@@ -28,7 +28,7 @@ export function WelcomeForm({ edit, initial }: { edit: boolean; initial: Fields 
       {step === 1 ? (
         <div className="gp-welcome-form gp-welcome-fields" key="personal">
           <label>What should we call you?
-            <input autoComplete="given-name" maxLength={80} value={values.name} onChange={(e) => field("name", e.target.value)} placeholder="Your display name" disabled={busy} />
+            <input autoComplete="given-name" maxLength={80} value={values.name} onChange={(e) => field("name", e.target.value)} onKeyDown={(e) => { if (e.key === "Enter" && !e.nativeEvent.isComposing) { e.preventDefault(); setStep(2); } }} placeholder="Your display name" disabled={busy} />
           </label>
           <label>Age range (optional)
             <select value={values.age} onChange={(e) => field("age", e.target.value)} disabled={busy}>

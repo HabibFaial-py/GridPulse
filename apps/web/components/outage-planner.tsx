@@ -13,6 +13,7 @@ import {
   timeOf,
 } from "../lib/energy-view";
 import { useWorkspace } from "../lib/use-workspace";
+import { estimateManualBackup, type BackupEstimate } from "../lib/manual-backup";
 import { defaultConfig, type Configuration, type Mode } from "../lib/workspace";
 
 const appliances = [
@@ -64,10 +65,7 @@ export function OutagePlanner({
         </p>
       )}
       {mode === "account" && (state || error) && !selected ? (
-        <div className="notice card">
-          <p>{error ? "Your saved household could not be loaded." : "Save your household to estimate battery backup using your own equipment."}</p>
-          <Link href={error ? "/household" : "/onboarding"} className="primary-action">{error ? "Open my household" : "Set up my household"}</Link>
-        </div>
+        <ManualBackup />
       ) : state || error ? (
         <OutageInputs
           key={householdKey}
@@ -81,6 +79,59 @@ export function OutagePlanner({
       {!calculator && (
         <p className="tool-help"><Link className="text-action" href="/energy-copilot?topic=backup">Ask AI Copilot about backup</Link></p>
       )}
+    </section>
+  );
+}
+
+const manualFields = [
+  { name: "capacity", label: "Battery capacity (kWh)", min: 0.1, max: 250 },
+  { name: "charge", label: "Current charge (%)", min: 0, max: 100 },
+  { name: "reserve", label: "Minimum reserve (%)", min: 0, max: 99 },
+  { name: "efficiency", label: "Discharge efficiency (%)", min: 1, max: 100 },
+  { name: "inverter", label: "Inverter output limit (kW)", min: 0.01, max: 100 },
+  { name: "discharge", label: "Battery discharge limit (kW)", min: 0.01, max: 100 },
+  { name: "load", label: "Total appliance load (kW)", min: 0.01, max: 100 },
+] as const;
+
+function ManualBackup() {
+  const [result, setResult] = useState<BackupEstimate | null>(null);
+  function calculate(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const data = new FormData(event.currentTarget);
+    const value = (key: string) => {
+      const entry = data.get(key);
+      return typeof entry === "string" && entry.trim() ? Number(entry) : NaN;
+    };
+    setResult(estimateManualBackup({
+      capacity: value("capacity"), charge: value("charge"), reserve: value("reserve"),
+      efficiency: value("efficiency"), inverter: value("inverter"),
+      discharge: value("discharge"), load: value("load"),
+    }));
+  }
+  return (
+    <section className="card">
+      <h2>Estimate backup with your equipment</h2>
+      <p>Enter your actual battery and appliance specifications. No household setup is required.</p>
+      <form onSubmit={calculate} onChange={() => setResult(null)}>
+        <div className="plan-inputs">
+          {manualFields.map((field) => (
+            <label key={field.name}>
+              {field.label}
+              <input name={field.name} type="number" inputMode="decimal" min={field.min} max={field.max} step="any" required />
+            </label>
+          ))}
+        </div>
+        <button type="submit" className="primary-action">Calculate backup</button>
+      </form>
+      {result && (
+        <div className="notice card" role="status">
+          {result.kind === "invalid" ? "Check all values, including the minimum reserve and current charge." :
+            result.kind === "overload" ? "The load exceeds your battery or inverter power limit." :
+            <><strong>About {formatRuntime(result.hours)}</strong><p>Usable energy: {energy(result.usable)}.</p></>}
+        </div>
+      )}
+      <p className="profile-note">This estimate assumes constant load, no solar or grid power, and the efficiency you enter. Battery age, temperature and appliance startup surges may change runtime.</p>
+      <p><Link className="text-action" href="/household">Save a household for weather-aware planning</Link></p>
     </section>
   );
 }

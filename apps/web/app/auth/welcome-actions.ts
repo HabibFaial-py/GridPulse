@@ -29,7 +29,7 @@ export async function saveWelcome(_previous: string, form: FormData): Promise<st
   }
   // Self-reported metadata is for presentation only. Never use it for authorization or AI eligibility.
   const welcome = skip
-    ? { ...user.user_metadata?.gridpulse_welcome, status: "skipped" }
+    ? { status: "skipped" }
     : { status: "completed", age_range: age, country, referral };
   const { error } = await client.auth.updateUser({ data: { gridpulse_welcome: welcome } });
   if (error) return "Your welcome preferences could not be saved. Please try again.";

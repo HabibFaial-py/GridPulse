@@ -329,12 +329,14 @@ export function EnergyCopilot({
       <h1>AI Copilot</h1>
       <p className="notice card" role={error ? "alert" : "status"}>
         {error || (!cap ? "Loading your Copilot settings…" : !cap.private
-          ? "Personalized Copilot is not enabled yet. Your energy planner and chatbot are available."
+          ? "Personalized Copilot is not available in this release. You can still calculate battery runtime, compare scenarios, plan energy use and ask the Energy Guide."
           : homesLoaded ? "Set up a household to use personalized Copilot." : "Loading your saved household…")}
       </p>
       <div className="link-row">
         <Link className="primary-action" href="/schedule">Open energy planner</Link>
-        <Link className="secondary-action" href="/energy-guide">Open energy chatbot</Link>
+        <Link className="secondary-action" href="/energy-guide">Open Energy Guide</Link>
+        <Link className="secondary-action" href="/outage">Calculate backup</Link>
+        <Link className="secondary-action" href="/what-if">Compare scenarios</Link>
         <Link className="text-action" href={homesLoaded && !homes.length ? "/onboarding" : "/household"}>{homesLoaded && !homes.length ? "Set up my household" : "My household"}</Link>
       </div>
       {error && <button className="secondary-action" onClick={() => { setError(""); setReload((v) => v + 1); }}>Retry</button>}

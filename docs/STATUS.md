@@ -2,7 +2,7 @@
 
 ## V2.6 · Stabilization (in progress)
 
-Feature freeze continues. See the [V2.6 stabilization evidence and release gates](V26_STABILIZATION.md). The first changes address account proxy request deadlines and cloud failure handling. Hosted authentication and ownership remain open release gates.
+Feature freeze continues. See the [V2.6 stabilization evidence and release gates](V26_STABILIZATION.md). The first changes address account proxy request deadlines and cloud failure handling. Both disposable hosted Auth accounts confirmed and logged in; two-way household, bill, analysis, profile, and preference isolation and account cleanup passed. Hosted signup and recovery callbacks remain blocked by the localhost redirect, and the populated private-plan test is deferred while private mode is disabled. Production deployment is unchanged; the Vercel canonical URL environment variable was set for the next deploy.
 
 ## V2.5 · Energy Guide and major feature freeze
 

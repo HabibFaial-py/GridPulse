@@ -117,11 +117,43 @@ the Vercel preview was READY. The hosted account tests were against the deployed
 production API, not authenticated browser tests of the candidate. No private
 AI or notifications were enabled.
 
+## S6.4 · 18 December 2026
+
+The operator reported saving the canonical Supabase Site URL and the two
+callback allowlist entries. To verify the change, one previously approved
+disposable mailbox alias was re-registered through the Auth API with the exact
+canonical signup callback. It returned 200 and the new confirmation email
+arrived in the controlled inbox. A scoped query subsequently verified the new
+user's confirmation timestamp; provider password login returned 200.
+The final browser destination still needs the operator's observation. Direct
+provider signup is not sufficient proof of the application's PKCE exchange.
+
+An HTTP form submission using the deployed login page's actual server action
+and a cookie jar returned 303 to /welcome; the welcome page returned 200.
+Authenticated /api/cloud/installations returned 200 and an empty list; the
+account page returned 200. Submission of the account sign-out form returned
+303 to /login, and a subsequent cloud request returned 401. The unauthenticated
+/recover page returned 200; /auth/reset without a session redirected to /recover.
+Both canonical callbacks without credentials safely redirected to /login with
+private, no-store and no-referrer headers. These are HTTP integration checks,
+not a rendered browser/onboarding completion test. The temporary account is
+retained only for operator-assisted same-browser recovery; delete it and verify
+cleanup immediately after that check. No notifications or private AI were
+enabled.
+
+Full CI on docs commit `1eb75ddce0bb212d0efde57391beced061e6fac8` passed
+(frontend and backend, run 50286627489). Its Vercel preview is READY. Using the
+connector's authorized preview access, unsigned cloud installation requests
+returned 401 and unknown cloud resources returned 404. Production remains
+unchanged. The operator will request recovery from the actual hosted form and
+open the received email in the same browser to exercise the PKCE flow.
+
 ## Release gates
 
 - [x] Two authorized disposable accounts, fresh provider login and verified email delivery.
-- [ ] Registration, recovery, logout, token refresh and welcome/onboarding flows
-  against the canonical hosted origin.
+- [x] Hosted login, welcome landing, account proxy and logout HTTP integration.
+- [ ] Hosted registration callback, same-browser recovery and completed onboarding;
+  provider refresh passed for one disposable session, but full browser flow remains open.
 - [x] Bidirectional account API and direct PostgREST access checks for household,
   bill and analysis records, including foreign owner writes.
 - [x] Bidirectional profile and preference isolation, including foreign defaults.

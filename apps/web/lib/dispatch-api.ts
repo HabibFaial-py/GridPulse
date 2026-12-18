@@ -1,3 +1,4 @@
+import { requestApiJson } from "./api-json";
 import { z } from "zod";
 
 const power = z.number().nonnegative();
@@ -65,23 +66,12 @@ export async function solveDispatch(
 ): Promise<DispatchPlan> {
   const origin =
     process.env.NEXT_PUBLIC_API_BASE_URL || "http://127.0.0.1:8000";
-  const response = await fetch(new URL("/api/v1/demo/optimize", origin), {
+  const body = await requestApiJson(new URL("/api/v1/demo/optimize", origin), {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(policy),
     signal: AbortSignal.any([signal, AbortSignal.timeout(25_000)]),
-  });
-  const body = await response.json();
-  if (!response.ok) {
-    const detail = z
-      .object({ error: z.object({ message: z.string() }) })
-      .safeParse(body);
-    throw new Error(
-      detail.success
-        ? detail.data.error.message
-        : "The optimization request failed.",
-    );
-  }
+  }, { callerSignal: signal, failureMessage: "The optimization request failed." });
   const result = dispatchSchema.safeParse(body);
   if (!result.success)
     throw new Error("The API returned an incomplete dispatch plan.");

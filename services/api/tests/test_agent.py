@@ -253,12 +253,15 @@ def test_gemini_sdk_conversation(monkeypatch):
 
     client, _, db = setup()
     payloads = []
+    failure_status = 429
 
-    async def send(self, request, **kwargs):
+    async def send(request):
         payloads.append(json.loads(request.content))
         if len(payloads) > 2:
             return httpx.Response(
-                429, request=request, json={"error": {"code": 429, "message": "busy"}}
+                failure_status,
+                request=request,
+                json={"error": {"code": failure_status, "message": "upstream detail"}},
             )
         name = "predict_household_demand" if len(payloads) == 1 else "simulate_outage"
         part = {
@@ -275,7 +278,23 @@ def test_gemini_sdk_conversation(monkeypatch):
             },
         )
 
-    monkeypatch.setattr(httpx.AsyncClient, "send", send)
+    # Explicit mock transports prevent ambient developer/CI proxy configuration
+    # from creating real outbound connections during this SDK serialization test.
+    sync_init, async_init = httpx.Client.__init__, httpx.AsyncClient.__init__
+
+    def unexpected_sync(_request):
+        raise AssertionError("Unexpected synchronous provider HTTP request")
+
+    def mock_sync(self, *args, **kwargs):
+        kwargs["transport"] = httpx.MockTransport(unexpected_sync)
+        sync_init(self, *args, **kwargs)
+
+    def mock_async(self, *args, **kwargs):
+        kwargs["transport"] = httpx.MockTransport(send)
+        async_init(self, *args, **kwargs)
+
+    monkeypatch.setattr(httpx.Client, "__init__", mock_sync)
+    monkeypatch.setattr(httpx.AsyncClient, "__init__", mock_async)
     body = dict(
         message="Calculate demand and backup for 5 kWh on Private Street",
         synthetic=True,
@@ -291,3 +310,10 @@ def test_gemini_sdk_conversation(monkeypatch):
     assert contents[2]["parts"][0]["functionResponse"]["id"] == "test-call"
     assert client.post(PRIVATE + "turns", json=body).status_code == 429
     assert db.attempts == len(payloads) == 3
+    failure_status = 503
+    unavailable = client.post(PRIVATE + "turns", json=body)
+    assert unavailable.status_code == 503
+    assert "Try local mode" in unavailable.json()["error"]["message"]
+    assert "upstream detail" not in unavailable.text
+    assert db.attempts == len(payloads) == 4
+    assert client.get("/health").status_code == 200

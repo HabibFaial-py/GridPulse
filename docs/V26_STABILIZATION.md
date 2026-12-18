@@ -171,6 +171,58 @@ Full CI on the preceding docs commit `382a8986416033b9672d52b8c221c487aa7228ab`
 passed (run 50287754935). The candidate remains draft until the remaining
 release gates are verified; no production code was promoted.
 
+## S6.6 · 18 December 2026
+
+The Render production service remained configured on main, a free instance
+and automatic deploys, but its actual HTTP health-check path was empty even
+though the repository blueprint declares /health. Render's latest-deploy
+record said live at `2365395338f96a2b0ef6246925527c1ada590b57`. Six low-volume
+production probes, including /health twice, capabilities, account access and
+both CORS preflights, instead returned HTML HTTP 502; a subsequent header
+check identified Render's `x-render-routing: no-deploy`. The connector's
+metrics returned no samples and error-log retrieval returned 503. No resource
+utilization or outage root cause can be inferred from those unavailable signals.
+
+A tracked, one-time redeployment of existing main (not the draft V2.6 branch)
+was requested after confirming that the latest main revision
+`cb4d4cbe9e9ff044377d7f5ea4b24c2d71dc81af` has no diff to the previously live
+revision in services/api or render.yaml. Deploy `dep-dcio0h6tlv9c739fheo0` reached
+live. Eight sequential probes then passed: /health 200 (4.251 s then 2.933 s),
+public Copilot capabilities 200 (private and Gemini false), signed-out account
+401, canonical CORS 200, unlisted CORS 400, reviewed Energy Guide retrieval
+200 (two citations), and oversized request 413. These elapsed times include
+network overhead; they are not load-test results or an isolated cold-start
+measurement. The provider's HTTP health-check path still needs configuration;
+the connector has no service-settings update operation. See
+[Render health checks](https://render.com/docs/health-checks).
+
+The candidate now normalizes network errors, deadlines, HTML gateway errors,
+malformed JSON, and unstructured rate-limit responses across public reference,
+forecast, analysis, dispatch, investment, household validation, Digital Twin,
+and Copilot requests. Structured API errors and deliberate cancellation are
+preserved. The private proxy converts non-JSON upstream responses to a private
+no-store JSON error, retains Retry-After for JSON 429 responses, and signs the
+user out after a successful 204 account deletion only. No automatic retry of a
+calculation or write was added.
+
+The new mocked-provider checks exercise Gemini 429 and 503 responses without
+external calls and verify that reviewed guide notes/citations survive provider
+429, 503, and timeouts. The SDK test uses explicit mock HTTP transports to avoid
+real network requests or dependence on the local SOCKS proxy setup. The
+in-process rate limiter test covers the global cap across distinct synthetic
+peers, CORS on rejection, health availability, and recovery after the window.
+No live high-volume requests, private AI activation or recurring notifications
+were used.
+
+Local Python 3.12, `uv sync --locked`, `uv run --locked ruff check .`,
+`uv run --locked ruff format --check .`, and `uv run --locked pytest -q`
+passed: 128 tests, one existing Starlette TestClient deprecation warning.
+Node 24, `npm ci --no-audit --no-fund`, typecheck, lint, Vitest (52 tests),
+and Next.js production build passed. Earlier test attempts identified the
+machine's missing SOCKS dependency for the SDK mock and an obsolete raw HTTP
+error-message assertion; both were addressed in the tests without changing
+dependencies. No production V2.6 code was promoted.
+
 ## Release gates
 
 - [x] Two authorized disposable accounts, fresh provider login and verified email delivery.
@@ -184,8 +236,10 @@ release gates are verified; no production code was promoted.
 - [ ] Populated private plan isolation: private mode remains disabled.
 - [x] Disposable account deletion: verify authenticated access is denied afterwards
   and owned rows removed, without touching real accounts.
-- [ ] Verify Render production revision, health, exact CORS, and browser/API
-  error handling; measure cold starts and bounded requests.
+- [x] Verify Render production revision, directly recover lost routing, confirm health,
+  exact CORS and public/account protection; local bounded-request and failure regressions.
+- [ ] Configure production /health in Render; observe natural cold starts, uptime
+  and metrics before release; verify hosted candidate error handling.
 - [x] Supabase Auth signup and recovery emails reach the controlled inbox.
 - [ ] Review email tracking settings for other authentication flows.
 - [ ] Keep optional private Copilot and recurring notifications disabled until

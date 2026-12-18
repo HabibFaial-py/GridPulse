@@ -1,3 +1,4 @@
+import { requestApiJson } from "./api-json";
 import { z } from "zod";
 import { analysisSchema, type Analysis } from "./analysis-api";
 
@@ -259,7 +260,7 @@ export async function cloudRun(
 export async function validation(configuration: Configuration) {
   const origin =
     process.env.NEXT_PUBLIC_API_BASE_URL || "http://127.0.0.1:8000";
-  const response = await fetch(
+  await requestApiJson(
     new URL("/api/v1/configuration/validate", origin),
     {
       method: "POST",
@@ -267,11 +268,8 @@ export async function validation(configuration: Configuration) {
       body: JSON.stringify(configuration),
       signal: AbortSignal.timeout(10_000),
     },
+    { allowNoContent: true, failureMessage: "Check household configuration." },
   );
-  if (!response.ok) {
-    const body = await response.json();
-    throw new Error(body.error?.message || "Check household configuration.");
-  }
 }
 
 export const twinSchema = z.object({

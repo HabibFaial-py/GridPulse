@@ -4,6 +4,16 @@
 
 Feature freeze continues. See the [V2.6 stabilization evidence and release gates](V26_STABILIZATION.md). The first changes address account proxy request deadlines and cloud failure handling. Both disposable hosted Auth accounts confirmed and logged in; two-way household, bill, analysis, profile, and preference isolation and account cleanup passed. The operator updated the Supabase canonical Site URL and callback allowlist. A fresh disposable confirmation and provider login succeeded; hosted login, welcome landing, authenticated cloud proxy and logout passed HTTP integration. Same-browser recovery now succeeded: the operator reached the password form and welcome page, the previous password and session were rejected, and the disposable account was removed. Full signup callback and completed onboarding remain open; populated private-plan testing is deferred while private mode is disabled. Production deployment is unchanged; the Vercel canonical URL environment variable was set for the next deploy.
 
+S6.6 restored Render production routing after repeated HTML 502 (no-deploy)
+responses using a single redeployment of existing main; the live revision,
+health, CORS, signed-out account access, reviewed guide retrieval and body cap
+then passed. The candidate adds shared frontend request failure handling and
+private JSON proxy hardening; in-process rate limit and mocked Gemini/RAG tests
+passed (128 API, 52 web; lint, types and production build passed). The production
+HTTP health-check setting, cold-start/uptime evidence, and authenticated
+candidate browser checks remain open. Private AI and recurring notifications
+remain disabled.
+
 ## V2.5 · Energy Guide and major feature freeze
 
 - S5.1 verified hosted login, refresh-token use, redirects, synthetic household and analysis persistence, API bill CRUD, and SmartScan save for Account B. Synthetic fixtures were cleaned up and authenticated browser contexts closed. Account A's hosted provider returned `invalid_credentials`. Bidirectional isolation and inbox verification remain open. See `docs/STABILIZATION.md`.

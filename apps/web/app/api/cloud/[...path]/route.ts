@@ -1,3 +1,4 @@
+import { cloudResponse } from "../../../../lib/cloud-response";
 import { NextRequest, NextResponse } from "next/server";
 import { supabaseServer } from "../../../../lib/supabase-server";
 import { CloudBodyError, readCloudBody } from "../../../../lib/read-cloud-body";
@@ -61,16 +62,10 @@ async function forward(
       cache: "no-store",
       signal: AbortSignal.any([request.signal, AbortSignal.timeout(115_000)]),
     });
-    if (path === "delete" && response.ok) {
+    if (path === "delete" && response.status === 204) {
       await client.auth.signOut({ scope: "local" }).catch(() => undefined);
     }
-    return new Response(response.body, {
-      status: response.status,
-      headers: {
-        "Content-Type": "application/json",
-        "Cache-Control": "private, no-store",
-      },
-    });
+    return cloudResponse(response);
   } catch {
     return failure("The account API is temporarily unavailable.", 503);
   }

@@ -69,7 +69,7 @@ describe("reference API", () => {
 
   it("rejects HTTP failures", async () => {
     vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response(null, { status: 503 })));
-    await expect(fetchReferenceHousehold()).rejects.toThrow("HTTP 503");
+    await expect(fetchReferenceHousehold()).rejects.toThrow("temporarily unavailable");
   });
 });
 

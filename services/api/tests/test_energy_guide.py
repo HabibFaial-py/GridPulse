@@ -7,6 +7,7 @@ from fastapi.testclient import TestClient
 from gridpulse.core.config import Settings
 from gridpulse.knowledge.retrieval import REVIEWED, answer
 from gridpulse.main import create_app
+from gridpulse.repositories.supabase import CloudError
 
 EVALUATOR = UUID("4a8a8b0a-3da9-4ad5-bd72-13d959301c66")
 PUBLIC = "/api/v1/guide/search"
@@ -153,3 +154,18 @@ def test_public_template_only_quota_and_citation_validation(monkeypatch):
     cloud.permitted = False
     assert "limit" in client.post(APPROVED, json=payload).json()["provider_notice"]
     assert len(provider.seen) == 6
+
+    cloud.permitted = True
+    for failure in (CloudError(429, "busy"), CloudError(503, "unavailable"), TimeoutError()):
+
+        async def unavailable(*_args, error=failure):
+            raise error
+
+        provider.select_guide_notes = unavailable
+        response = client.post(APPROVED, json=payload)
+        assert response.status_code == 200
+        fallback = response.json()
+        assert fallback["mode"] == "retrieval"
+        assert fallback["answer"] == reviewed["answer"]
+        assert fallback["citations"] == reviewed["citations"]
+        assert "unavailable" in fallback["provider_notice"]

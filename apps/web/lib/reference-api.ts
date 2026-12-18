@@ -1,3 +1,4 @@
+import { requestApiJson } from "./api-json";
 import { z } from "zod";
 
 const nonnegative = z.number().nonnegative();
@@ -91,15 +92,14 @@ export async function fetchReferenceHousehold(signal?: AbortSignal): Promise<Ref
   const baseUrl = process.env.NEXT_PUBLIC_API_BASE_URL || "http://127.0.0.1:8000";
   const endpoint = new URL("/api/v1/demo/reference-household", baseUrl);
   const timeout = AbortSignal.timeout(12_000);
-  const response = await fetch(endpoint, {
+  const body = await requestApiJson(endpoint, {
     headers: { Accept: "application/json" },
     signal: signal ? AbortSignal.any([signal, timeout]) : timeout,
     cache: "no-store",
-  });
-  if (response.status === 204) return null;
-  if (!response.ok) throw new Error(`Reference API returned HTTP ${response.status}`);
+  }, { callerSignal: signal, allowNoContent: true, failureMessage: "The reference profile is unavailable." });
+  if (body === undefined) return null;
 
-  const result = referenceSchema.safeParse(await response.json());
+  const result = referenceSchema.safeParse(body);
   if (!result.success) throw new Error("Reference API returned an invalid household profile");
   return result.data;
 }

@@ -1,5 +1,6 @@
 "use client";
 
+import { requestApiJson } from "../lib/api-json";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { cloud, type Household } from "../lib/workspace";
@@ -30,7 +31,7 @@ async function request<T>(
   signal: AbortSignal,
   body?: object,
 ): Promise<T> {
-  const response = await fetch(
+  const data = await requestApiJson(
     (account ? "/api/cloud/copilot/" : base) + path,
     {
       signal: AbortSignal.any([signal, AbortSignal.timeout(70000)]),
@@ -43,11 +44,9 @@ async function request<T>(
           }
         : {}),
     },
+    { callerSignal: signal, unauthorizedMessage: account ? "Please sign in again." : undefined },
   );
-  const data = await response.json();
-  if (!response.ok)
-    throw new Error(data.error?.message || "Could not complete the request.");
-  return data;
+  return data as T;
 }
 
 function Proposal({

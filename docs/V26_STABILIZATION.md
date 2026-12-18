@@ -148,12 +148,36 @@ returned 401 and unknown cloud resources returned 404. Production remains
 unchanged. The operator will request recovery from the actual hosted form and
 open the received email in the same browser to exercise the PKCE flow.
 
+## S6.5 · 18 December 2026
+
+The operator requested recovery from the canonical production website and opened
+the email in the same browser. The operator observed the GridPulse new-password
+form, submitted a new temporary password, and reached /welcome. A scoped Auth
+query confirmed the recovery request for the disposable account. Independent
+password login using the previous password returned HTTP 400 invalid_credentials;
+the pre-recovery session was rejected by the account API (401). These are
+positive recovery and session-revocation results, not simply successful email
+delivery. The localhost redirect is no longer observed in the recovery flow.
+
+Because the old account session was correctly revoked, the approved disposable
+account cleanup used an ID-and-email-scoped administrative database deletion.
+A precondition query confirmed exactly one matching test user and no households,
+bills, analyses, or plans. The deletion removed one Auth user. Subsequent scoped
+aggregate checks confirmed zero users, sessions, identities, profiles,
+preferences, households, bills, analyses and plans for that user. Temporary
+test credentials were removed. No real account was changed.
+
+Full CI on the preceding docs commit `382a8986416033b9672d52b8c221c487aa7228ab`
+passed (run 50287754935). The candidate remains draft until the remaining
+release gates are verified; no production code was promoted.
+
 ## Release gates
 
 - [x] Two authorized disposable accounts, fresh provider login and verified email delivery.
 - [x] Hosted login, welcome landing, account proxy and logout HTTP integration.
-- [ ] Hosted registration callback, same-browser recovery and completed onboarding;
-  provider refresh passed for one disposable session, but full browser flow remains open.
+- [x] Same-browser recovery and password change; prior password and session rejected.
+- [ ] Hosted registration callback and completed onboarding; provider refresh passed
+  for one disposable session, but full browser flow remains open.
 - [x] Bidirectional account API and direct PostgREST access checks for household,
   bill and analysis records, including foreign owner writes.
 - [x] Bidirectional profile and preference isolation, including foreign defaults.
@@ -162,7 +186,8 @@ open the received email in the same browser to exercise the PKCE flow.
   and owned rows removed, without touching real accounts.
 - [ ] Verify Render production revision, health, exact CORS, and browser/API
   error handling; measure cold starts and bounded requests.
-- [ ] Resolve Supabase Auth SMTP and independently verify inbox delivery.
+- [x] Supabase Auth signup and recovery emails reach the controlled inbox.
+- [ ] Review email tracking settings for other authentication flows.
 - [ ] Keep optional private Copilot and recurring notifications disabled until
   their separately documented activation checks pass.
 - [ ] Full CI on the candidate; hosted authenticated smoke test before release.

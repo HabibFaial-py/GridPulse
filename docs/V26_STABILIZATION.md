@@ -240,35 +240,52 @@ only on upstream HTTP 204. They make no external network requests and do
 not replace hosted end-to-end evidence. Local TypeScript, lint, all 62 Vitest
 tests and the production Next.js build passed.
 
-The operator began a fresh disposable registration using the canonical
-application. A scoped database aggregate confirmed one verified test account.
-Completed onboarding and the authenticated candidate smoke remain pending;
-no production candidate was promoted. No personal credentials or test
-account identifiers are recorded.
+The operator completed fresh registration using the canonical application,
+confirmed the email and reached the dashboard. Scoped database aggregates
+confirmed verified email, completed welcome metadata and one profile, with
+no household, bill, analysis or plan records. On the code-equivalent V2.6
+preview the operator signed in and confirmed authenticated
+/api/cloud/installations returned the expected empty list. The final
+test-only candidate preview returned unauthenticated 401 and unknown-path
+404, both private, no-store JSON. CI run 50370218123 passed both jobs
+(128 API tests and 62 web tests locally; types, lint and the production
+build passed). The approved disposable account was removed using an exact
+ID-and-email scoped deletion after verifying the empty fixtures. Scoped
+checks found zero users, sessions, identities, profiles, preferences,
+households, bills, analyses and plans. No real account was changed.
+
+This closes the functional stabilization release gates for a limited
+deployment. The remaining operational items below are explicitly deferred
+rather than claimed as passed: free-tier natural cold starts, sustained
+uptime/metrics, the account-wide SMTP email tracking review, and activation
+checks for disabled features. This is not evidence of production-scale
+capacity, an uptime SLA, or readiness to enable private AI or scheduled
+delivery. No personal credentials or test account identifiers are recorded.
 
 ## Release gates
 
 - [x] Two authorized disposable accounts, fresh provider login and verified email delivery.
 - [x] Hosted login, welcome landing, account proxy and logout HTTP integration.
 - [x] Same-browser recovery and password change; prior password and session rejected.
-- [ ] Hosted registration callback and completed onboarding; provider refresh passed
-  for one disposable session, but full browser flow remains open.
+- [x] Hosted registration callback and completed onboarding; dashboard reached,
+  provider refresh passed for a prior disposable session.
 - [x] Bidirectional account API and direct PostgREST access checks for household,
   bill and analysis records, including foreign owner writes.
 - [x] Bidirectional profile and preference isolation, including foreign defaults.
-- [ ] Populated private plan isolation: private mode remains disabled.
+- [ ] Deferred activation gate: populated private plan isolation; private mode remains disabled.
 - [x] Disposable account deletion: verify authenticated access is denied afterwards
   and owned rows removed, without touching real accounts.
 - [x] Verify Render production revision, directly recover lost routing, confirm health,
   exact CORS and public/account protection; local bounded-request and failure regressions.
 - [x] Configure production /health in Render and verify a live settings deployment.
-- [ ] Observe natural cold starts, uptime and metrics; verify hosted candidate
-  error handling.
+- [x] Hosted candidate signed-out and unknown-path error handling; authenticated smoke.
+- [ ] Operational follow-up: observe natural cold starts, sustained uptime and metrics.
 - [x] Supabase Auth signup and recovery emails reach the controlled inbox.
-- [ ] Review email tracking settings for other authentication flows.
-- [ ] Keep optional private Copilot and recurring notifications disabled until
+- [ ] Operational follow-up: review email tracking settings for other authentication flows.
+- [x] Keep optional private Copilot and recurring notifications disabled until
   their separately documented activation checks pass.
-- [ ] Full CI on the candidate; hosted authenticated smoke test before release.
+- [x] Full CI on the functional candidate; hosted authenticated smoke test.
+- [ ] Verify the final main deployments and production smoke after merge.
 
 Do not record credentials, tokens, mailbox contents, private records or raw
 provider prompts. See [stabilization evidence](STABILIZATION.md) and

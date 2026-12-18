@@ -1,5 +1,6 @@
-﻿"use client";
+"use client";
 
+import { requestApiJson } from "./api-json";
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { z } from "zod";
 import { twinSchema } from "./workspace";
@@ -18,7 +19,7 @@ export function useTwin() {
     try {
       const origin =
         process.env.NEXT_PUBLIC_API_BASE_URL || "http://127.0.0.1:8000";
-      const response = await fetch(
+      const result = await requestApiJson(
         new URL("/api/v1/twin" + (refresh ? "?refresh=true" : ""), origin),
         {
           cache: "no-store",
@@ -27,10 +28,11 @@ export function useTwin() {
             controller.signal,
           ]),
         },
+        { callerSignal: controller.signal, failureMessage: "The reference plan is temporarily unavailable." },
       );
-      if (!response.ok)
-        throw new Error("The reference plan is temporarily unavailable.");
-      setData(twinSchema.parse(await response.json()));
+      const parsed = twinSchema.safeParse(result);
+      if (!parsed.success) throw new Error("The reference plan returned an unexpected response. Please try again.");
+      setData(parsed.data);
     } catch (cause) {
       if (!controller.signal.aborted)
         setError(

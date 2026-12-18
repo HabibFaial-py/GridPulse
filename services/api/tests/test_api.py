@@ -201,3 +201,30 @@ async def test_write_request_rate_limit(client: httpx.AsyncClient) -> None:
     assert limited.status_code == 429
     assert limited.headers["Retry-After"] == "60"
     assert (await client.get("/health")).status_code == 200
+
+
+@pytest.mark.anyio
+async def test_global_rate_limit_and_recovery(monkeypatch: pytest.MonkeyPatch) -> None:
+    # No real traffic or sleeping: exercise the production middleware in-process.
+    clock = 100.0
+    monkeypatch.setattr("gridpulse.api.limits.monotonic", lambda: clock)
+    app = create_app(Settings(_env_file=None, cors_origins=("http://localhost:3000",)))
+    path = "/api/v1/configuration/validate"
+    for peer in range(1, 7):
+        async with httpx.AsyncClient(
+            transport=httpx.ASGITransport(app, client=(f"192.0.2.{peer}", 12345)),
+            base_url="http://test",
+        ) as client:
+            for _ in range(40):
+                assert (await client.post(path, json={})).status_code == 204
+    async with httpx.AsyncClient(
+        transport=httpx.ASGITransport(app, client=("192.0.2.7", 12345)),
+        base_url="http://test",
+    ) as client:
+        limited = await client.post(path, json={}, headers={"Origin": "http://localhost:3000"})
+        assert limited.status_code == 429
+        assert limited.headers["Retry-After"] == "60"
+        assert limited.headers["Access-Control-Allow-Origin"] == "http://localhost:3000"
+        assert (await client.get("/health")).status_code == 200
+        clock += 61
+        assert (await client.post(path, json={})).status_code == 204

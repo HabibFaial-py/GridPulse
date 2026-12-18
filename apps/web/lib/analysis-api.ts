@@ -1,3 +1,4 @@
+import { requestApiJson } from "./api-json";
 import { z } from "zod";
 import { dispatchBodySchema, dispatchSchema } from "./dispatch-api";
 
@@ -90,24 +91,12 @@ export type Analysis = z.infer<typeof analysisSchema>;
 
 async function post(path: string, payload: object, signal: AbortSignal) {
   const base = process.env.NEXT_PUBLIC_API_BASE_URL || "http://127.0.0.1:8000";
-  const response = await fetch(new URL("/api/v1/" + path, base), {
+  return requestApiJson(new URL("/api/v1/" + path, base), {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(payload),
     signal: AbortSignal.any([signal, AbortSignal.timeout(110_000)]),
-  });
-  const json = await response.json();
-  if (!response.ok) {
-    const detail = z
-      .object({ error: z.object({ message: z.string() }) })
-      .safeParse(json);
-    throw new Error(
-      detail.success
-        ? detail.data.error.message
-        : "The analysis request failed.",
-    );
-  }
-  return json;
+  }, { callerSignal: signal, failureMessage: "The analysis request failed." });
 }
 export async function fetchForecast(payload: object, signal: AbortSignal) {
   return forecastSchema.parse(await post("forecast", payload, signal));

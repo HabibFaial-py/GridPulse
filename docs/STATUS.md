@@ -1,5 +1,21 @@
 # Project status
 
+## V2.6 · Stabilization (functional candidate verified)
+
+Feature freeze continues. See the [V2.6 stabilization evidence and release gates](V26_STABILIZATION.md). The first changes address account proxy request deadlines and cloud failure handling. Both disposable hosted Auth accounts confirmed and logged in; two-way household, bill, analysis, profile, and preference isolation and account cleanup passed. The operator updated the Supabase canonical Site URL and callback allowlist. A fresh disposable confirmation and provider login succeeded; hosted login, welcome landing, authenticated cloud proxy and logout passed HTTP integration. Same-browser recovery now succeeded: the operator reached the password form and welcome page, the previous password and session were rejected, and the disposable account was removed. Fresh registration, confirmation, completed onboarding, dashboard and authenticated V2.6 preview requests passed; the disposable account and associated records were removed. Populated private-plan testing is deferred while private mode is disabled. Production promotion and post-merge smoke verification are the remaining release steps.
+
+S6.6 restored Render production routing after repeated HTML 502 (no-deploy)
+responses using a single redeployment of existing main; the live revision,
+health, CORS, signed-out account access, reviewed guide retrieval and body cap
+then passed. The candidate adds shared frontend request failure handling and
+private JSON proxy hardening; in-process rate limit and mocked Gemini/RAG tests
+passed (128 API, 62 web including ten mocked Auth and cloud-route tests;
+lint, types, production build and both CI jobs passed). S6.7 confirmed
+production /health configuration, a live settings deployment and a direct
+200 health probe. Cold-start/uptime evidence and email tracking review
+remain operational follow-ups; private AI and recurring notifications
+remain disabled.
+
 ## V2.5 · Energy Guide and major feature freeze
 
 - S5.1 verified hosted login, refresh-token use, redirects, synthetic household and analysis persistence, API bill CRUD, and SmartScan save for Account B. Synthetic fixtures were cleaned up and authenticated browser contexts closed. Account A's hosted provider returned `invalid_credentials`. Bidirectional isolation and inbox verification remain open. See `docs/STABILIZATION.md`.

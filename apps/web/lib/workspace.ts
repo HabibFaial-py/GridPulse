@@ -1,3 +1,4 @@
+import { requestApiJson } from "./api-json";
 import { z } from "zod";
 import { analysisSchema, type Analysis } from "./analysis-api";
 
@@ -203,17 +204,37 @@ export async function cloud<T>(
   method = "GET",
   body?: object,
 ): Promise<T> {
-  const response = await fetch("/api/cloud/" + path, {
-    method,
-    cache: "no-store",
-    headers: { "Content-Type": "application/json" },
-    body: body ? JSON.stringify(body) : undefined,
-    signal: AbortSignal.timeout(115_000),
-  });
+  let response: Response;
+  try {
+    response = await fetch("/api/cloud/" + path, {
+      method,
+      cache: "no-store",
+      headers: { "Content-Type": "application/json" },
+      body: body ? JSON.stringify(body) : undefined,
+      signal: AbortSignal.timeout(115_000),
+    });
+  } catch {
+    throw new Error("Could not reach your account. Check your connection and try again.");
+  }
   if (response.status === 204) return undefined as T;
-  const data = await response.json();
-  if (!response.ok)
-    throw new Error(data.error?.message || "Cloud request failed.");
+  // Hosting proxies can return HTML or an empty response during outages.
+  // Do not surface a JSON parser error or raw infrastructure response.
+  let data: unknown;
+  try {
+    data = await response.json();
+  } catch {
+    if (response.status === 401)
+      throw new Error("Please sign in again.");
+    throw new Error("The account service returned an unexpected response. Please try again.");
+  }
+  if (!response.ok) {
+    const message = (data as { error?: { message?: unknown } } | null)?.error?.message;
+    throw new Error(
+      typeof message === "string" && message
+        ? message
+        : response.status === 401 ? "Please sign in again." : "Cloud request failed. Please try again.",
+    );
+  }
   return data as T;
 }
 
@@ -239,7 +260,7 @@ export async function cloudRun(
 export async function validation(configuration: Configuration) {
   const origin =
     process.env.NEXT_PUBLIC_API_BASE_URL || "http://127.0.0.1:8000";
-  const response = await fetch(
+  await requestApiJson(
     new URL("/api/v1/configuration/validate", origin),
     {
       method: "POST",
@@ -247,11 +268,8 @@ export async function validation(configuration: Configuration) {
       body: JSON.stringify(configuration),
       signal: AbortSignal.timeout(10_000),
     },
+    { allowNoContent: true, failureMessage: "Check household configuration." },
   );
-  if (!response.ok) {
-    const body = await response.json();
-    throw new Error(body.error?.message || "Check household configuration.");
-  }
 }
 
 export const twinSchema = z.object({

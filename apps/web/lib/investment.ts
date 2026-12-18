@@ -1,3 +1,4 @@
+import { requestApiJson } from "./api-json";
 import { z } from "zod";
 
 const numeric = z.number();
@@ -118,19 +119,13 @@ export const pkr = (value: number) =>
 
 async function request(path: string, signal: AbortSignal, payload?: object) {
   const base = process.env.NEXT_PUBLIC_API_BASE_URL || "http://127.0.0.1:8000";
-  const response = await fetch(new URL("/api/v1/investment/" + path, base), {
+  return requestApiJson(new URL("/api/v1/investment/" + path, base), {
     method: payload ? "POST" : "GET",
     headers: payload ? { "Content-Type": "application/json" } : undefined,
     body: payload ? JSON.stringify(payload) : undefined,
     signal,
     cache: "no-store",
-  });
-  const data = await response.json();
-  if (!response.ok)
-    throw new Error(
-      data.error?.message || "Could not complete the investment analysis.",
-    );
-  return data;
+  }, { failureMessage: "Could not complete the investment analysis." });
 }
 
 export async function investmentOptions() {

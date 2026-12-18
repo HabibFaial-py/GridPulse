@@ -2,7 +2,8 @@
 
 import Link from "next/link";
 import { useActionState, useState } from "react";
-import { authenticate, type AuthAction } from "../app/auth/actions";
+import { authenticate } from "../app/auth/actions";
+import { EMAIL_MAX, NEW_PASSWORD_MIN, PASSWORD_MAX, type AuthAction } from "../lib/auth-fields";
 
 const captions = {
   login: "Sign in",
@@ -40,7 +41,7 @@ export function AuthForm({
               type="email"
               autoComplete="email"
               required
-              maxLength={254}
+              maxLength={EMAIL_MAX}
             />
           </label>
         )}
@@ -65,8 +66,8 @@ export function AuthForm({
                   action === "login" ? "current-password" : "new-password"
                 }
                 required
-                minLength={newPassword ? 8 : 1}
-                maxLength={256}
+                minLength={newPassword ? NEW_PASSWORD_MIN : 1}
+                maxLength={PASSWORD_MAX}
                 aria-describedby={newPassword ? "password-hint" : undefined}
               />
               <button
@@ -80,7 +81,7 @@ export function AuthForm({
             </div>
             {newPassword && (
               <p className="profile-note" id="password-hint">
-                Use at least 8 characters.
+                Use at least {NEW_PASSWORD_MIN} characters.
               </p>
             )}
           </div>

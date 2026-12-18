@@ -9,10 +9,11 @@ responses using a single redeployment of existing main; the live revision,
 health, CORS, signed-out account access, reviewed guide retrieval and body cap
 then passed. The candidate adds shared frontend request failure handling and
 private JSON proxy hardening; in-process rate limit and mocked Gemini/RAG tests
-passed (128 API, 52 web; lint, types and production build passed). The production
-HTTP health-check setting, cold-start/uptime evidence, and authenticated
-candidate browser checks remain open. Private AI and recurring notifications
-remain disabled.
+passed (128 API, 52 web; lint, types and production build passed). S6.7 confirmed production /health configuration, a live settings deployment
+and a direct 200 health probe. Ten focused mocked Auth and cloud-route tests
+passed. Fresh test-account email verification passed; completed onboarding,
+authenticated candidate checks, and cold-start/uptime evidence remain open.
+Private AI and recurring notifications remain disabled.
 
 ## V2.5 · Energy Guide and major feature freeze
 

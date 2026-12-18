@@ -223,6 +223,29 @@ machine's missing SOCKS dependency for the SDK mock and an obsolete raw HTTP
 error-message assertion; both were addressed in the tests without changing
 dependencies. No production V2.6 code was promoted.
 
+## S6.7 · 19 December 2026
+
+The operator updated the production Render health-check path. A fresh service
+read confirmed /health, main and automatic deploys. The settings-triggered
+deployment `dep-dciockcs728c73do8eig` reached live on the existing main revision;
+a direct /health probe returned HTTP 200 in 3.66 s. This closes the health-check
+configuration item, not the longer-term uptime and cold-start observation.
+
+Full CI on candidate `2553d9c620985d573962d8b1ce2667f0346f7612` passed (run
+50365249380). Ten additional mocked-provider regression cases exercise signup
+PKCE exchange, recovery and failed callback redirects; owner-scoped welcome
+completion, bad input and provider write failure; verified session forwarding,
+session mismatch, cross-origin write rejection, and account-delete signout
+only on upstream HTTP 204. They make no external network requests and do
+not replace hosted end-to-end evidence. Local TypeScript, lint, all 62 Vitest
+tests and the production Next.js build passed.
+
+The operator began a fresh disposable registration using the canonical
+application. A scoped database aggregate confirmed one verified test account.
+Completed onboarding and the authenticated candidate smoke remain pending;
+no production candidate was promoted. No personal credentials or test
+account identifiers are recorded.
+
 ## Release gates
 
 - [x] Two authorized disposable accounts, fresh provider login and verified email delivery.
@@ -238,8 +261,9 @@ dependencies. No production V2.6 code was promoted.
   and owned rows removed, without touching real accounts.
 - [x] Verify Render production revision, directly recover lost routing, confirm health,
   exact CORS and public/account protection; local bounded-request and failure regressions.
-- [ ] Configure production /health in Render; observe natural cold starts, uptime
-  and metrics before release; verify hosted candidate error handling.
+- [x] Configure production /health in Render and verify a live settings deployment.
+- [ ] Observe natural cold starts, uptime and metrics; verify hosted candidate
+  error handling.
 - [x] Supabase Auth signup and recovery emails reach the controlled inbox.
 - [ ] Review email tracking settings for other authentication flows.
 - [ ] Keep optional private Copilot and recurring notifications disabled until

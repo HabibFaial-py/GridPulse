@@ -1,5 +1,9 @@
 # Project status
 
+## V2.6 · Stabilization (in progress)
+
+Feature freeze continues. See the [V2.6 stabilization evidence and release gates](V26_STABILIZATION.md). The first changes address account proxy request deadlines and cloud failure handling. Hosted authentication and ownership remain open release gates.
+
 ## V2.5 · Energy Guide and major feature freeze
 
 - S5.1 verified hosted login, refresh-token use, redirects, synthetic household and analysis persistence, API bill CRUD, and SmartScan save for Account B. Synthetic fixtures were cleaned up and authenticated browser contexts closed. Account A's hosted provider returned `invalid_credentials`. Bidirectional isolation and inbox verification remain open. See `docs/STABILIZATION.md`.

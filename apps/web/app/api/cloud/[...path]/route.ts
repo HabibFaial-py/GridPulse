@@ -1,10 +1,14 @@
 import { NextRequest, NextResponse } from "next/server";
 import { supabaseServer } from "../../../../lib/supabase-server";
+import { CloudBodyError, readCloudBody } from "../../../../lib/read-cloud-body";
 
 const paths =
   /^(?:bills(?:\/[0-9a-f-]{36})?|copilot\/(?:capabilities|turns|(?:plans|progress)\/[0-9a-f-]{36}|proposals\/[0-9a-f-]{36}(?:\/confirm)?)|guide\/answer|preferences|notifications(?:\/test)?|delete|installations(?:\/[0-9a-f-]{36}(?:\/analyses)?)?|analyses(?:\/[0-9a-f-]{36})?)$/;
 const failure = (message: string, status: number) =>
-  NextResponse.json({ error: { message } }, { status });
+  NextResponse.json(
+    { error: { message } },
+    { status, headers: { "Cache-Control": "private, no-store" } },
+  );
 
 async function forward(
   request: NextRequest,
@@ -35,20 +39,12 @@ async function forward(
     return failure("Please sign in again.", 401);
   let body: Uint8Array | undefined;
   if (writable && request.body) {
-    const reader = request.body.getReader();
-    const bounded = new Uint8Array(65536);
-    let length = 0;
-    while (true) {
-      const { value, done } = await reader.read();
-      if (done) break;
-      if (length + value.length > bounded.length) {
-        await reader.cancel();
-        return failure("Request exceeds 64 KiB.", 413);
-      }
-      bounded.set(value, length);
-      length += value.length;
+    try {
+      body = await readCloudBody(request.body);
+    } catch (cause) {
+      if (cause instanceof CloudBodyError) return failure(cause.message, cause.status);
+      return failure("Request body could not be read.", 400);
     }
-    body = bounded.slice(0, length);
   }
   const origin =
     process.env.NEXT_PUBLIC_API_BASE_URL || "http://127.0.0.1:8000";

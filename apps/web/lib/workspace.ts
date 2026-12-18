@@ -203,17 +203,37 @@ export async function cloud<T>(
   method = "GET",
   body?: object,
 ): Promise<T> {
-  const response = await fetch("/api/cloud/" + path, {
-    method,
-    cache: "no-store",
-    headers: { "Content-Type": "application/json" },
-    body: body ? JSON.stringify(body) : undefined,
-    signal: AbortSignal.timeout(115_000),
-  });
+  let response: Response;
+  try {
+    response = await fetch("/api/cloud/" + path, {
+      method,
+      cache: "no-store",
+      headers: { "Content-Type": "application/json" },
+      body: body ? JSON.stringify(body) : undefined,
+      signal: AbortSignal.timeout(115_000),
+    });
+  } catch {
+    throw new Error("Could not reach your account. Check your connection and try again.");
+  }
   if (response.status === 204) return undefined as T;
-  const data = await response.json();
-  if (!response.ok)
-    throw new Error(data.error?.message || "Cloud request failed.");
+  // Hosting proxies can return HTML or an empty response during outages.
+  // Do not surface a JSON parser error or raw infrastructure response.
+  let data: unknown;
+  try {
+    data = await response.json();
+  } catch {
+    if (response.status === 401)
+      throw new Error("Please sign in again.");
+    throw new Error("The account service returned an unexpected response. Please try again.");
+  }
+  if (!response.ok) {
+    const message = (data as { error?: { message?: unknown } } | null)?.error?.message;
+    throw new Error(
+      typeof message === "string" && message
+        ? message
+        : response.status === 401 ? "Please sign in again." : "Cloud request failed. Please try again.",
+    );
+  }
   return data as T;
 }
 

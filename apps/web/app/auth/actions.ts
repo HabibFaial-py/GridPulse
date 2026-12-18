@@ -4,20 +4,21 @@ import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { afterSignIn, supabaseServer } from "../../lib/supabase-server";
 
-export type AuthAction = "login" | "register" | "recover" | "reset" | "google";
+import { validateAuthFields, type AuthAction } from "../../lib/auth-fields";
+
+export type { AuthAction } from "../../lib/auth-fields";
 
 export async function authenticate(
   action: AuthAction,
   _previous: string,
   form: FormData,
 ): Promise<string> {
+  const inputs = validateAuthFields(action, form);
+  if (!inputs.ok) return inputs.message;
+  const { email, password } = inputs;
   const client = await supabaseServer();
   if (!client)
     return "Account access is temporarily unavailable. Please try again later.";
-  const email = String(form.get("email") ?? "").trim();
-  const password = String(form.get("password") ?? "");
-  if (email.length > 254 || password.length > 256)
-    return "Check your email and password length.";
   const origin =
     process.env.NEXT_PUBLIC_SITE_URL || (await headers()).get("origin");
   if (action === "login") {
@@ -32,7 +33,7 @@ export async function authenticate(
     } = await client.auth.getUser();
     if (!user) return "Open a valid recovery link to set a new password.";
     const { error } = await client.auth.updateUser({ password });
-    if (error) return error.message;
+    if (error) return "The password could not be changed. Use a strong new password or request a fresh recovery link.";
     redirect(await afterSignIn(client));
   }
   if (!origin || !/^https?:\/\/[^/?#]+$/.test(origin))

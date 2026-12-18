@@ -34,7 +34,47 @@ body read, with the same 64 KiB and 10-second limits as the backend, private
 no-store errors, and graceful client errors for non-JSON hosting failures and
 unreachable services. Native Node 24 stream regression assertions passed for
 complete, exact-limit, oversized, incomplete, and failed streams; the repository
-Vitest regression suite and CI must run before merge.
+Vitest regression suite and CI passed for the initial candidate (run 50273993707).
+The Vercel preview returned 401 for signed-out account access and 404 for an
+unknown cloud path; both responses were JSON with private, no-store headers.
+
+## S6.2 · 18 December 2026
+
+Read-only Render inspection identified the production service on main and
+the older staging service. Production was live at commit
+`2365395338f96a2b0ef6246925527c1ada590b57`; the later main merge was frontend-only.
+The production service has a free Docker instance without an explicit HTTP
+health check path; staging has /health. The repository blueprint already declares
+/health, but the current production service settings do not match it. The
+connector has no service health-check update operation. No deployment or
+service settings were changed in this pass.
+
+An initial short probe timed out. A subsequent /health request returned 200
+in 3.66 seconds, public Copilot capabilities returned 200 in 2.65 seconds with
+private context and Gemini disabled, and the account API CORS preflight allowed
+the canonical frontend (200) while denying an unlisted origin (400). These are
+individual probes, not a load test. The production environment names include
+Supabase and Brevo settings but no scheduler secret among service-local keys.
+Do not enable recurring notifications as part of this milestone.
+
+Two explicitly authorized disposable Auth API signups returned HTTP 200 with
+unconfirmed accounts and no session. Both corresponding confirmation messages
+reached the controlled inbox. Brevo rewrote the links through email tracking.
+Automated consumption was stopped pending confirmation through the inbox and
+tracking configuration review. Supabase recommends disabling email tracking
+for custom SMTP Auth emails; see [Email templates](https://supabase.com/docs/guides/auth/auth-email-templates#email-tracking).
+No reset links or account identifiers are recorded here. End-to-end login,
+password recovery, two-account isolation and account-deletion gates remain
+open until both test accounts are confirmed and the tests are exercised.
+The disposable accounts are retained temporarily for those checks, then must
+be removed.
+
+Server Auth form fields now enforce the same new-password length as the
+browser and reject absent/malformed email or file-valued credential submissions.
+The shared limits prevent UI/server drift; existing shorter passwords remain
+eligible for sign-in. Reset errors no longer surface raw provider messages.
+Eight native Node validation assertions passed. The provider's own policy
+remains authoritative; this change does not alter production Auth settings.
 
 ## Release gates
 

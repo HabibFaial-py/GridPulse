@@ -15,10 +15,9 @@ export function Twin() {
   const capacity = data?.system?.battery_kwh ?? null;
   return (
     <section className="dashboard product">
-      <h1>Karachi reference home</h1>
+      <h1>Digital Twin</h1>
       <p className="profile-meta">
-        Explore a simulated household. Its demand, tariff and outages are
-        illustrative. Solar uses a physical model when weather is available.
+        See how a simulated Karachi household uses solar and battery power. Usage, power cuts and electricity rates are examples.
       </p>
       <div className="link-row">
         <Link href="/onboarding" className="primary-action">
@@ -38,7 +37,8 @@ export function Twin() {
       </div>
       {error && (
         <p className="card notice" role="alert">
-          {error}
+          {error}{" "}
+          <Link className="text-action" href="/reference">Explore a sample day without weather</Link>
         </p>
       )}
       {busy && !data && (
@@ -71,9 +71,10 @@ export function Twin() {
               curve.
             </p>
           )}
-          <DaySummary analysis={analysis} capacity={capacity} reference />
+          <p className="source-line">{energy(analysis.forecast.daily_kwh)} estimated solar · {analysis.forecast.status === "synthetic" ? "Sample solar day" : analysis.forecast.status === "live" ? "Weather at calculation time" : "Cached weather"}</p>
           <div className="today-layout">
             <DailyActions analysis={analysis} capacity={capacity} reference />
+            <details><summary>Where the power goes</summary>
             <EnergyFlow
               key={data.generated_at}
               plan={analysis.plan}
@@ -82,7 +83,10 @@ export function Twin() {
                 (kw, i) => kw + analysis.forecast.fixed_kw[i],
               )}
             />
+            </details>
           </div>
+          <details><summary>Costs, backup and model details</summary>
+          <DaySummary analysis={analysis} capacity={capacity} reference />
           <section className="compare-result">
             <h2>Optimized schedule and baseline</h2>
             <dl className="review">
@@ -113,6 +117,7 @@ export function Twin() {
                 : "The plans differ in service or terminal charge. Read the costs as separate estimates."}
             </p>
           </section>
+          </details>
           <Schedule key={data.generated_at} analysis={analysis} reference />
           <details>
             <summary>
@@ -160,7 +165,7 @@ export function Twin() {
               Open the technical reference workbench
             </Link>
             <Link className="text-action" href="/what-if">
-              Compare equipment in What-If Lab
+              Compare equipment scenarios
             </Link>
           </div>
         </>

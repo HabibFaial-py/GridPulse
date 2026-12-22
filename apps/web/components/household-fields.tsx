@@ -104,8 +104,8 @@ export function DemandChoice({
             onChange(event.target.value === "smart" ? "smart" : "manual")
           }
         >
-          <option value="manual">Manual household configuration</option>
-          <option value="smart">Smart demand estimate (experimental)</option>
+          <option value="manual">Use my household preset</option>
+          <option value="smart">Estimate from monthly use (experimental)</option>
         </select>
       </label>
       <p className="setup-charge-note">
@@ -146,6 +146,7 @@ export function HouseholdFields({
   setPeak,
   setOutages,
   scenario = false,
+  advanced = false,
 }: {
   step: number;
   household: Household;
@@ -155,6 +156,7 @@ export function HouseholdFields({
   setPeak: (value: string) => void;
   setOutages: (value: string) => void;
   scenario?: boolean;
+  advanced?: boolean;
 }) {
   const c = household.configuration;
   function change(values: Partial<Configuration>) {
@@ -181,7 +183,7 @@ export function HouseholdFields({
   if (step === 0)
     return (
       <div className="plan-inputs">
-        {!scenario && (
+        {!scenario && !advanced && (
           <>
             <label>
               Installation name
@@ -203,7 +205,7 @@ export function HouseholdFields({
             />
           </>
         )}
-        <label>
+        {!advanced && <label>
           Consumption preset
           <select
             value={c.load.preset}
@@ -217,7 +219,7 @@ export function HouseholdFields({
             <option value="medium">Medium household</option>
             <option value="high">High consumption</option>
           </select>
-        </label>
+        </label>}
         <Numbers
           title="Latitude (°)"
           value={c.latitude}

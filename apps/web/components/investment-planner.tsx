@@ -531,10 +531,10 @@ export function InvestmentPlanner({ mode }: { mode: Mode }) {
   return (
     <div className="investment-page">
       <header className="investment-heading">
-        <h1>Solar Investment Planner</h1>
+        <h1>Is solar worth it for my home?</h1>
         <p>
-          Compare installation costs, energy expenditure and backup for your
-          household in Karachi.
+          Compare upfront costs, electricity use and backup using Karachi weather.
+          Starting values are editable estimates. Check rates and equipment quotes before deciding.
         </p>
         <Link href="/historical-performance" className="text-action">
           Historical performance and methods

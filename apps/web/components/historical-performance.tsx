@@ -27,8 +27,8 @@ export function HistoricalPerformance() {
       <header className="investment-heading">
         <h1>Historical performance</h1>
         <p>
-          See how the same Karachi household model performed under different
-          operating strategies and weather inputs.
+          How would different systems handle a year of Karachi weather?
+          Compare simulated costs and backup for an example home.
         </p>
         <Link className="text-action" href="/investment">
           Open Solar Investment Planner
@@ -64,9 +64,9 @@ export function HistoricalPerformance() {
               essential load. {data.annual.outages}.
             </p>
             <p>
-              Perfect-information retrospective. Daily MILP can see the full
-              realized day. The solar-only and grid-only rows use different
-              equipment. The remaining rows all use the 5 kWp, 8 kWh system.
+              The planner knew each entire day’s weather in this simulation.
+              Solar-only and grid-only setups use different equipment. The other
+              plans use 5 kW of solar and an 8 kWh battery.
             </p>
             <div className="investment-scroll">
               <table className="investment-table">
@@ -74,10 +74,10 @@ export function HistoricalPerformance() {
                 <thead>
                   <tr>
                     <th scope="col">Strategy</th>
-                    <th scope="col">Grid energy expenditure</th>
-                    <th scope="col">PV generation</th>
-                    <th scope="col">PV self-consumption</th>
-                    <th scope="col">Essential outage service</th>
+                    <th scope="col">Grid cost</th>
+                    <th scope="col">Solar produced</th>
+                    <th scope="col">Solar used at home</th>
+                    <th scope="col">Essentials covered during outages</th>
                   </tr>
                 </thead>
                 <tbody>

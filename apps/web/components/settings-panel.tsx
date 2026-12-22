@@ -18,7 +18,7 @@ export function SettingsPanel({ mode }: { mode: Mode }) {
   const { state, error } = useWorkspace(mode);
   return (
     <section className="dashboard product settings-page">
-      <h1>App Settings</h1>
+      <h1>Settings</h1>
       <p className="profile-meta">
         {mode === "account"
           ? "Your planning and email preferences are saved to your account."
@@ -139,7 +139,7 @@ function SettingsForm({
           </label>
         </div>
         <details className="plan-disclosure">
-          <summary>Simulation defaults for new households</summary>
+          <summary>Advanced settings for new household estimates</summary>
           <div className="plan-inputs">
           <Numbers
             title="Outage simulations per plan"

@@ -75,6 +75,7 @@ export function ReplanPanel({
     onResult?.(result);
   }, [onResult, result]);
   const [relaxTerminal, setRelaxTerminal] = useState(false);
+  const [sample, setSample] = useState(false);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const working = useRef(false);
@@ -111,6 +112,7 @@ export function ReplanPanel({
       );
       const payload = {
         ...configuration,
+        ...(sample && { mode: "synthetic" as const, solar_multiplier: 1 }),
         demand_multiplier: factor,
         load: {
           ...configuration.load,
@@ -371,6 +373,12 @@ export function ReplanPanel({
               minimum always applies.
             </p>
           </details>
+          {configuration.mode !== "synthetic" && (
+            <label className="outage-toggle">
+              <input type="checkbox" checked={sample} onChange={event => setSample(event.target.checked)} />
+              Use a sample solar day without live weather
+            </label>
+          )}
           <div className="link-row">
             <button className="primary-action" disabled={busy}>
               {busy ? "Recalculating…" : "Recalculate remaining plan"}
@@ -462,8 +470,8 @@ function ReplanComparison({
           {result.forecast_status === "stale"
             ? "Stale cached weather"
             : result.forecast_status === "synthetic"
-              ? "Synthetic solar"
-              : "Weather-based solar"}{" "}
+              ? "Sample solar day"
+              : result.forecast_status === "cached" ? "Cached forecast" : "Weather-based solar"}{" "}
           · starts at {percent(plan.battery_energy_kwh[0] / capacity)} reported
           charge.
         </p>

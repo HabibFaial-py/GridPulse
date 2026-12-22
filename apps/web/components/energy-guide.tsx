@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, type FormEvent } from "react";
+import { AskNavigation } from "./workspace-nav";
 import { z } from "zod";
 
 const suggestions = [
@@ -163,15 +164,16 @@ export function EnergyGuide() {
 
   return (
     <section className="energy-guide gp-chat">
+      <AskNavigation />
       <header className="gp-chat-header">
-        <div><p className="gp-eyebrow">ENERGY KNOWLEDGE</p><h1>Energy chatbot</h1><p>Ask about Pakistani electricity bills, solar, backup and regulations.</p></div>
+        <div><h1>Energy Guide</h1><p>Search reviewed sources on electricity in Pakistan.</p></div>
         <button className="secondary-action" type="button" onClick={reset}>New chat</button>
       </header>
       <div className="gp-chat-thread" aria-label="Conversation">
         {!thread.length && !waiting && (
           <div className="gp-chat-welcome">
             <h2>What would you like to know?</h2>
-            <p>Get answers from reviewed sources with links you can check.</p>
+            <p>Choose a question or write your own below.</p>
             <div className="gp-chat-starters">
               {suggestions.map(([id, text]) => (
                 <button type="button" key={id} onClick={() => void send(text, id)}>{text}</button>
@@ -206,12 +208,12 @@ export function EnergyGuide() {
           disabled={busy} placeholder="Ask about electricity bills, net billing or solar…" onChange={(event) => setQuestion(event.target.value)}
           onKeyDown={(event) => { if (event.key === "Enter" && !event.shiftKey && !event.nativeEvent.isComposing) { event.preventDefault(); void send(question); } }} />
         <div className="gp-chat-compose-row">
-          <p className="profile-note">English, Urdu or Roman Urdu. Questions are retrieved independently; include the subject in follow-ups. No personal details.</p>
+          <p className="profile-note">English, Urdu or Roman Urdu. Include the topic each time. Leave out personal details.</p>
           {busy ? <button type="button" className="secondary-action" onClick={cancel}>Cancel</button> :
             <button type="submit" className="primary-action" disabled={question.trim().length < 3}>Send question</button>}
         </div>
       </form>
-      <p className="profile-note">Source-backed retrieval · not a generative model. Chat history stays in this page session.</p>
+      <p className="profile-note">Answers come from reviewed documents. Chat history stays on this page.</p>
     </section>
   );
 }

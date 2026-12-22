@@ -4,6 +4,7 @@ import "./globals.css";
 import "./consumer.css";
 import "./smartscan.css";
 import "./account-workspace.css";
+import "./experience.css";
 
 export const metadata: Metadata = {
   title: { default: "GridPulse AI", template: "%s · GridPulse AI" },

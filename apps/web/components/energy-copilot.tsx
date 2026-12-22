@@ -1,6 +1,7 @@
 "use client";
 
 import { requestApiJson } from "../lib/api-json";
+import { AskNavigation } from "./workspace-nav";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { cloud, type Household } from "../lib/workspace";
@@ -325,15 +326,16 @@ export function EnergyCopilot({
   const disabled = busy || !cap?.private || !home;
   if (!cap?.private || !home) return (
     <section className="dashboard product">
-      <h1>AI Copilot</h1>
+      <AskNavigation />
+      <h1>Personal Copilot</h1>
       <p className="notice card" role={error ? "alert" : "status"}>
         {error || (!cap ? "Loading your Copilot settings…" : !cap.private
-          ? "Personalized Copilot is not available in this release. You can still calculate battery runtime, compare scenarios, plan energy use and ask the Energy Guide."
+          ? "Personalized AI is currently unavailable. Search the Energy Guide for general questions, or use a calculator below."
           : homesLoaded ? "Set up a household to use personalized Copilot." : "Loading your saved household…")}
       </p>
       <div className="link-row">
-        <Link className="primary-action" href="/schedule">Open energy planner</Link>
-        <Link className="secondary-action" href="/energy-guide">Open Energy Guide</Link>
+        <Link className="secondary-action" href="/schedule">Open energy planner</Link>
+        <Link className="primary-action" href="/energy-guide">Open Energy Guide</Link>
         <Link className="secondary-action" href="/outage">Calculate backup</Link>
         <Link className="secondary-action" href="/what-if">Compare scenarios</Link>
         <Link className="text-action" href={homesLoaded && !homes.length ? "/onboarding" : "/household"}>{homesLoaded && !homes.length ? "Set up my household" : "My household"}</Link>
@@ -343,14 +345,15 @@ export function EnergyCopilot({
   );
   return (
     <section className="dashboard product agent">
+      <AskNavigation />
       <div className="copilot-heading">
-        <h1>AI Copilot</h1>
+        <h1>Personal Copilot</h1>
         {(items.length > 0 || message || busy || error) && (
           <button className="text-action" onClick={reset}>Reset conversation</button>
         )}
       </div>
       <p className="profile-meta">
-        Local calculations for {selected?.name}. Your household data stays within GridPulse.
+        Ask about {selected?.name}. Copilot uses GridPulse calculations with Gemini turned off.
       </p>
       <div className="agent-layout">
         <div id="agent-conversation">

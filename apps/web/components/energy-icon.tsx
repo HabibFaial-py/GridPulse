@@ -1,6 +1,10 @@
 ﻿import type { SVGProps } from "react";
 
 const drawings = {
+  bill: <path d="M5 3h14v18l-3.5-2-3.5 2-3.5-2L5 21zM9 8h6m-6 5h4" />,
+  ask: <path d="M20 13a5 5 0 0 1-5 5H9l-5 3v-8a8 8 0 1 1 16 0ZM9 11h6m-6 3h3" />,
+  person: <><circle cx="12" cy="8" r="4" /><path d="M4 21a8 7 0 0 1 16 0" /></>,
+  explore: <><circle cx="12" cy="12" r="10" /><path d="m16 8-2 6-6 2 2-6z" /></>,
   sun: (
     <>
       <circle cx="12" cy="12" r="4" />

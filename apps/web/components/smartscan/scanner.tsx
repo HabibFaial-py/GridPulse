@@ -159,9 +159,9 @@ export function Scanner({
     <div className="smartscan">
       <div className="scan-capture">
         <div className="scan-copy">
-          <h2>{billOnly ? "Add your bill" : "Add a document"}</h2>
+          <h2>{billOnly ? "SmartScan your bill" : "SmartScan a document"}</h2>
           <p>
-            Choose a photo or PDF up to 10 MB and five PDF pages. Review the extracted details before saving.
+            Use a clear photo or PDF up to 10 MB and five pages. Check each highlighted field before confirming.
           </p>
           {!billOnly && <label>
             Document type

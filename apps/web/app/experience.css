@@ -1,0 +1,247 @@
+body {
+  --page: #f9f8f1;
+  --ink: #102f26;
+  --green: #19523d;
+  --panel: #10392e;
+  --muted: #50645b;
+  --line: #d9e1d7;
+  --tint: #eaf1df;
+  --accent: #cbf377;
+  --gutter: clamp(1.15rem,5vw,5rem);
+  --space: clamp(1.3rem,3vw,2.5rem);
+  accent-color: var(--green);
+}
+html { scroll-padding-block: 6rem; }
+body :is(.primary-action,.secondary-action) {
+  padding: .85rem 1.35rem;
+  border-radius: 2rem;
+  min-height: 3rem;
+  font-size: .93rem;
+}
+body .primary-action { color: white; background: var(--green); border-color: transparent; }
+body .primary-action:hover { background: var(--panel); }
+body :is(.rooftop,.outlook) .primary-action { background: var(--accent); color: var(--ink); }
+body :is(.rooftop,.outlook) .primary-action:hover { background: #defc9e; }
+body :is(.product,.gp-auth,.investment-page,.energy-guide) :is(input:not([type=checkbox],[type=radio],[type=range],[type=file]),select,textarea) {
+  border: 1px solid #aab9ae;
+  border-radius: .7rem;
+  min-height: 3rem;
+  background-color: white;
+  color: var(--ink);
+  padding: .7rem .85rem;
+  max-width: 100%;
+  font: 550 1rem/1.4 Manrope, sans-serif;
+}
+body .gp-auth .auth-password-field input { padding-right: 4.8rem; }
+body :is(input[type=checkbox],input[type=radio]) { width: 1.1rem; height: 1.1rem; flex-shrink: 0; }
+body summary { font-weight: 760; padding-block: .7rem; }
+body .gp-brand,.gp-auth-brand,.gp-mobile-brand { display: inline-flex; align-items: center; gap: .6rem; letter-spacing: -.055em; font-weight: 800; font-size: 1.4rem; white-space: nowrap; }
+:is(.mast,.rooftop,.gp-auth-intro,.outlook) :focus-visible { outline-color: var(--accent); }
+:is(.gp-brand,.gp-auth-brand) svg { color: var(--accent); width: 2rem; height: 2rem; }
+.rooftop,.gp-auth-intro {
+  background: linear-gradient(90deg,#092b24f5,#0c281fa8 42%,transparent 85%),url("/images/karachi-rooftop.webp") center/cover;
+  color: white;
+}
+.rooftop { display: flex; flex-direction: column; justify-content: space-between; min-height: 94svh; padding: clamp(1.4rem,3vw,3rem) var(--gutter); gap: 3rem; }
+.rooftop header,.mast-inner { display: flex; justify-content: space-between; align-items: center; gap: 1rem; }
+.rooftop a { display: inline-flex; align-items: center; gap: .7rem; width: fit-content; font-weight: 750; }
+.rooftop header a { background: var(--panel); border-radius: 2rem; padding: .65rem 1rem; }
+.rooftop h1 { font-size: clamp(3.05rem,7vw,7.5rem); line-height: 1.02; letter-spacing: -.07em; }
+.rooftop em { font-family: Georgia,serif; color: var(--accent); font-weight: 400; }
+.rooftop p { margin-block: 1.5rem 2rem; max-width: 37ch; font-size: clamp(1rem,1.6vw,1.25rem); }
+.rooftop > a svg { rotate: 90deg; }
+.front-section { width: min(calc(100% - 2 * var(--gutter)),72rem); margin: auto; padding-block: clamp(3rem,8vw,8rem); display: grid; grid-template-columns: 1fr 1fr; gap: var(--space); border-bottom: 1px solid var(--line); }
+.front-section h2 { font-size: clamp(2rem,3.5vw,3.5rem); max-width: 16ch; letter-spacing: -.055em; }
+.front-section p { max-width: 46ch; margin-block: 1rem; color: var(--muted); }
+.front-section .market-example { background: var(--tint); padding: var(--space); border-radius: 1.6rem; }
+.front-section .market-example strong { font-size: 2rem; }
+.front-section .market-example-controls button[aria-pressed=true] { background: var(--green); color: white; }
+.gp-auth { background: var(--page); }
+.gp-auth-intro { background: linear-gradient(#092b24b3,transparent 30%,#08241ff5),url("/images/karachi-rooftop.webp") 61% center/cover; padding: var(--gutter); }
+.gp-auth-intro p:not(.gp-eyebrow) { color: white; }
+.gp-auth-main .auth-card { background: none; box-shadow: none; padding: 0; border: 0; }
+.gp-auth-main { width: min(100% - 3rem,26rem); }
+.gp-auth-main .auth-form form { gap: 1.25rem; }
+.gp-workspace { display: block; background: var(--page); }
+.mast { position: sticky; top: 0; background: var(--panel); color: white; z-index: 30; }
+.mast-inner { min-height: 5rem; width: min(calc(100% - 3rem),85rem); margin: auto; }
+.mast nav { color: #f5f9f6; gap: .3rem; }
+.mast :is(a,summary,button) { display: flex; align-items: center; gap: .5rem; padding: .75rem .9rem; border-radius: 3rem; min-height: 2.8rem; font-weight: 720; }
+.mast .gp-brand { padding: 0; color: white; }
+.mast a:hover,.mast summary:hover,.mast button:hover { text-decoration: none; color: inherit; background: #ffffff14; }
+.mast .destinations a[aria-current] { color: var(--accent); background: #ffffff12; }
+.mast-menu { position: relative; }
+.mast-menu summary::-webkit-details-marker { display: none; }
+.mast-menu:last-child summary { border: 1px solid #ffffff60; padding: .75rem; }
+.mast-menu:last-child summary span { display: none; }
+.mast-menu > div {
+  position: absolute; right: 0; top: calc(100% + .6rem); padding: .75rem; width: 16rem;
+  background: white; color: var(--ink); border-radius: 1.2rem; box-shadow: 0 16px 60px #092b2433;
+  max-height: calc(100dvh - 11rem); overflow: auto;
+}
+.mast-menu > div :is(a:hover,a[aria-current],button:hover) { background: var(--tint); }
+.mast-menu > div :focus-visible { outline-color: var(--green); }
+.gp-main.app-content { width: min(calc(100% - 2 * var(--gutter)),68rem); margin: 0 auto; padding: clamp(2rem,5vw,4.8rem) 0 5rem; }
+.gp-main .dashboard { padding-top: 0; }
+.gp-main.app-content h1,.gp-auth .auth-card h1 { font-size: clamp(2.1rem,4vw,3.45rem); line-height: 1.1; letter-spacing: -.055em; overflow-wrap: anywhere; }
+.gp-main h1 + .profile-meta { margin-block: .8rem 2rem; }
+.gp-main .card,.gp-main .investment-panel { border-radius: 1.3rem; border-color: transparent; }
+.gp-main :is(.plan-form,.investment-panel,.chart-card,.notice) { padding: var(--space); }
+.gp-main .plan-inputs { gap: 1.25rem; grid-template-columns: repeat(auto-fit,minmax(min(100%,14rem),1fr)); }
+.gp-main .profile-note { font-size: .9rem; }
+.gp-main .plan-inputs label { font-size: .92rem; }
+.gp-main .plan-disclosure,.gp-main .home-advanced,.gp-main .home-plan-options { padding-block: .85rem; }
+@media (max-width: 1020px) {
+  .mast-inner { min-height: 4.3rem; width: calc(100% - 2rem); gap: .3rem; }
+  .mast .destinations {
+    position: fixed; bottom: 0; left: 0; right: 0; background: var(--panel);
+    padding: .35rem 0 calc(.35rem + env(safe-area-inset-bottom)); gap: 0;
+    display: grid; grid-template-columns: repeat(5,minmax(0,1fr));
+  }
+  .mast .destinations a { flex-direction: column; gap: .25rem; font-size: .72rem; padding: .45rem .1rem; border-radius: .85rem; text-align: center; }
+  .mast .destinations a:last-child span { font-size: 0; }
+  .mast .destinations a:last-child span::after { content: "Ask"; font-size: .72rem; }
+  .mast-menu:first-child > div { right: -3rem; }
+  .gp-main.app-content { padding-bottom: calc(7rem + env(safe-area-inset-bottom)); }
+}
+@media (max-width: 700px) {
+  .front-section { grid-template-columns: 1fr; }
+  .rooftop { background: linear-gradient(#08251fcc,transparent 26%,#072820de 62%,#08251ff5),url("/images/karachi-rooftop.webp") 62% center/cover; }
+  .rooftop > div { margin-top: auto; }
+  .rooftop h1 { font-size: clamp(2.45rem,11vw,4.3rem); }
+  .rooftop header a { font-size: .85rem; }
+  .mast .more-tools { flex-wrap: nowrap; }
+  .gp-main .record-list .toolbar > div { flex-basis: 100%; }
+  .gp-auth { grid-template-columns: minmax(0,1fr); }
+  .gp-auth-intro { display: none; }
+  .gp-mobile-brand { display: flex; }
+  body .gp-brand { font-size: 1.1rem; gap: .3rem; }
+  .mast .more-tools summary { padding: .55rem; font-size: .8rem; }
+  .gp-main :is(.plan-form,.investment-panel,.chart-card,.notice) { padding: 1.1rem; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  html { scroll-behavior: smooth; }
+  .rooftop > div > * { animation: arrive .65s both; }
+  .rooftop p { animation-delay: .1s; }
+  .rooftop .primary-action { animation-delay: .2s; }
+  .mast-menu[open] > div,.gp-main details[open] > :nth-child(2),.gp-main > section { animation: arrive .24s ease-out; }
+  .rooftop svg,.shortcut svg { transition: translate .22s; }
+  .rooftop a:hover svg,.shortcut:hover svg:last-child { translate: .3rem; }
+  @keyframes arrive { from { opacity: 0; transform: translateY(.8rem); } }
+  @media (min-width: 900px) { .front-section h2 { position: sticky; top: 4rem; align-self: start; } }
+}
+
+/* Setup and personalization */
+.gp-main .setup-page,.setup-page + p { width: min(100%,49rem); margin-inline: auto; }
+.setup-page + p { margin-top: 1.5rem; }
+.journey { display: flex; gap: .5rem; margin: 1.5rem 0; }
+.journey li { flex: 1; border-bottom: 3px solid var(--line); }
+.journey [aria-current],.journey li:has(button:enabled) { border-color: var(--green); }
+.journey button { font-size: .94rem; padding-block: .7rem; font-weight: 730; }
+.journey button:disabled { cursor: default; }
+.journey [aria-current] button { opacity: 1; }
+.setup-sheet,.manual-backup { padding: var(--space); }
+.setup-sheet h2,.manual-backup h2 { margin-bottom: 1rem; }
+.setup-sheet h2:focus { outline: none; }
+.gp-main .setup-sheet .plan-form { padding: 0; }
+.setup-sheet .plan-form > fieldset { display: grid; gap: .9rem; min-width: 0; }
+.setup-sheet .plan-form details { padding-block: .2rem; }
+.setup-sheet fieldset > p,.manual-backup p { color: var(--muted); }
+.choices { display: flex; gap: .6rem; flex-wrap: wrap; min-width: 0; margin: .7rem 0; }
+.choices legend { font-weight: 750; margin-bottom: .8rem; }
+body .choices label,.gp-main .gp-confirm-inputs {
+  display: flex; align-items: center; gap: .7rem; min-height: 3rem; padding: .8rem 1rem;
+  border-radius: .85rem; cursor: pointer; font-size: .93rem; background: var(--page);
+}
+.choices label:has(input:checked),.gp-main .gp-confirm-inputs,.reference-note { background: var(--tint); }
+.choices label:has(input:checked) { box-shadow: inset 0 0 0 1.5px var(--green); }
+body .choices input { width: 1rem; min-height: 1rem; margin: 0; }
+.gp-welcome-form .choices label { width: 100%; background: white; }
+.gp-welcome-form .choices label:has(input:checked) { background: var(--tint); }
+.gp-welcome-form .gp-welcome-form,.gp-welcome-form .gp-welcome-progress { margin: 0; }
+.reference-note { padding: 1.25rem; border-radius: 1rem; display: grid; gap: .6rem; }
+.gp-main .setup-sheet .link-row { margin-bottom: 0; }
+.setup-sheet .link-row .text-action { margin-left: auto; }
+
+/* Home and plan */
+.outlook {
+  display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: var(--space);
+  border-radius: 1.8rem; padding: clamp(1.5rem,4vw,3.6rem); background: var(--panel); color: white;
+}
+.outlook:not(:has(dl)) {
+  display: block;
+  background: linear-gradient(90deg,#092b24 8%,#092b24ef 40%,#092b2433),url("/images/karachi-rooftop.webp") center 38%/cover;
+}
+.outlook h2 { max-width: 21ch; font-size: clamp(1.75rem,3vw,2.65rem); letter-spacing: -.045em; margin-block: .75rem; }
+.outlook p { max-width: 45ch; color: #e1ede5; }
+.outlook > div:first-child { flex: 1 1 22rem; }
+.outlook .link-row { margin-block: 1.6rem 0; gap: 1.2rem; }
+.outlook .link-row > :not(.primary-action) { text-decoration: underline; text-underline-offset: .25rem; }
+.outlook dl { flex: 1 1 16rem; max-width: 24rem; }
+.outlook + .home-plan-options { margin-top: 1.5rem; }
+.gp-main .record-list article { padding: 1.25rem; }
+.outlook dl div { display: flex; justify-content: space-between; align-items: baseline; gap: 1rem; padding-block: 1rem; }
+.outlook dl div + div { border-top: 1px solid #ffffff35; }
+.outlook dt { color: #dbeade; font-size: .9rem; }
+.outlook dd { color: var(--accent); font-weight: 750; font-size: 1.35rem; text-align: end; }
+.gp-main .home-outlook { background: transparent; border: 0; padding: var(--space) 0; }
+.gp-main .home-outlook p { display: inline; margin-right: .5rem; }
+.gp-main .home-outlook h2 { margin-bottom: .7rem; }
+.shortcuts { padding-block: var(--space); }
+.shortcuts > p { color: var(--muted); margin-top: .6rem; }
+.shortcuts > div { display: grid; grid-template-columns: 1fr 1fr; column-gap: 3rem; margin-top: 1.2rem; }
+.shortcut { display: flex; gap: .8rem; align-items: center; min-height: 4.6rem; border-top: 1px solid var(--line); font-weight: 720; }
+.shortcut svg:first-child { width: 2.5rem; height: 2.5rem; padding: .6rem; background: var(--tint); border-radius: 50%; }
+.shortcut svg:last-child { margin-left: auto; }
+.shortcut:hover { color: var(--green); }
+.source-line { background: var(--tint); padding: 1rem 1.3rem; border-radius: .9rem; font-weight: 680; }
+.gp-main .schedule-checklist > .action-list { padding-block: .7rem; }
+.gp-main .schedule-checklist > .action-list li { padding-block: 1.2rem; font-size: 1.1rem; }
+.gp-main .schedule-checklist .action-list span { color: var(--green); font-size: 1.05rem; }
+.gp-main .replan-panel { padding: var(--space); margin-top: 1.3rem; }
+.gp-main .backup-simple { margin-block: 2rem; gap: var(--space); }
+.gp-main .backup-result { padding: var(--space); border-radius: 1.5rem; }
+.gp-main .backup-switches label { min-height: 3.2rem; border-radius: .8rem; }
+.gp-main .manual-backup { margin-top: 1.6rem; }
+.manual-backup .plan-inputs { margin-block: 1.4rem; }
+.manual-backup details { margin-bottom: 1rem; }
+.gp-main .compare-presets { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,15rem),1fr)); gap: .7rem; margin-block: 1.25rem; }
+.gp-main .compare-presets button { border-radius: .85rem; text-align: start; justify-content: start; padding: 1.1rem; }
+.gp-main .compare-presets [aria-pressed=true] { color: white; background: var(--green); }
+.gp-main .investment-page { gap: 1.6rem; }
+.gp-main .investment-heading { padding: 0; }
+.gp-main .investment-fields { gap: 1.25rem; }
+.gp-main .investment-steps { border-top: 0; }
+.gp-main .investment-panel details { border-top: 1px solid var(--line); padding-top: .35rem; }
+
+/* Ask GridPulse and SmartScan */
+.ask-switch { gap: .2rem; margin-bottom: 1rem; width: fit-content; padding: .25rem; background: #e7ecdf; border-radius: 2rem; }
+.ask-switch a { padding: .7rem 1rem; border-radius: 2rem; }
+.ask-switch a[aria-current] { color: white; background: var(--green); }
+.gp-main .gp-chat-thread { min-height: 0; max-height: 48dvh; }
+.gp-main .gp-chat-welcome { background: transparent; border: 0; padding: .5rem 0; }
+.gp-main .gp-chat-starters button { min-height: 3rem; background: white; padding: 1rem; border-radius: .85rem; font-size: .93rem; }
+.gp-main .gp-chat-starters button:hover { background: var(--tint); }
+.gp-main .gp-chat-compose { border-radius: 1.25rem; padding: 1rem; }
+body .gp-chat .gp-chat-compose textarea { padding: .35rem; border: 0; }
+.gp-main .scan-capture,.gp-main .scan-review,.gp-main .scan-insights { padding: var(--space); border-radius: 1.4rem; }
+.gp-main .scan-insights { margin-block: 1.4rem; }
+.scan-capture :focus-visible { outline-color: var(--accent); }
+.gp-main .scan-actions .primary-action { background: var(--accent); color: var(--ink); }
+.gp-main .scan-actions label { display: inline-flex; align-items: center; }
+@media (max-width: 700px) {
+  .shortcuts > div { grid-template-columns: 1fr; }
+  .outlook:not(:has(dl)) { background: var(--panel); }
+  .outlook dl { max-width: none; }
+  .journey button { font-size: .8rem; }
+  .ask-switch a { padding-inline: .7rem; font-size: .8rem; }
+  .gp-main .gp-chat-starters { grid-template-columns: 1fr; }
+  .gp-main .gp-chat-thread:has(.gp-chat-welcome) { max-height: none; }
+  .gp-main .gp-chat-compose-row { flex-wrap: wrap; }
+  .gp-main .plan-inputs,.gp-main .investment-fields { grid-template-columns: minmax(0,1fr); }
+  .gp-main .setup-sheet { padding: 1rem; }
+  .gp-main .choices label { flex-grow: 1; }
+  .gp-main .backup-switches { grid-template-columns: 1fr; }
+  .gp-main .investment-steps { grid-template-columns: 1fr 1fr; }
+  .gp-main .home-plan-options .toolbar { flex-direction: column; align-items: stretch; }
+}

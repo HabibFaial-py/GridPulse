@@ -81,7 +81,7 @@ export function History({ mode }: { mode: Mode }) {
       <h1>Plan history</h1>
       <p className="profile-meta">
         {mode === "account"
-          ? "Saved account analyses"
+          ? "Revisit a saved plan or compare days"
           : "Device-local history · up to eight guest analyses"}{" "}
         · historical estimates and simulations
       </p>
@@ -102,14 +102,14 @@ export function History({ mode }: { mode: Mode }) {
           >
             {mode === "account" && (
               <label>
-                Installation
+                Home
                 <select
                   value={filter.installation}
                   onChange={(e) =>
                     setFilter({ ...filter, installation: e.target.value })
                   }
                 >
-                  <option value="">All installations</option>
+                  <option value="">All homes</option>
                   {state.homes.map((h) => (
                     <option key={h.id} value={h.id}>
                       {h.name}
@@ -155,14 +155,14 @@ export function History({ mode }: { mode: Mode }) {
           </form>
           {list.length === 0 ? (
             <p className="card notice">
-              No analyses match this view.{" "}
-              <Link href="/dashboard">Run an analysis</Link>.
+              No saved plans here yet.{" "}
+              <Link className="text-action" href="/schedule">Make a plan</Link>.
             </p>
           ) : (
             <>
               {list.length > 1 && (
-                <div className="card chart-card result-block">
-                  <h2>Estimated cost and reliability</h2>
+                <details className="plan-disclosure">
+                  <summary>Compare estimated cost and backup reliability</summary>
                   <div className="chart-plot">
                     <ResponsiveContainer width="100%" height="100%">
                       <LineChart data={trend}>
@@ -194,7 +194,7 @@ export function History({ mode }: { mode: Mode }) {
                       </LineChart>
                     </ResponsiveContainer>
                   </div>
-                </div>
+                </details>
               )}
               <div className="record-list">
                 {list.map((r) => (
@@ -218,7 +218,7 @@ export function History({ mode }: { mode: Mode }) {
                         work(async () => setSelected(await openRecord(r, mode)))
                       }
                     >
-                      Open analysis
+                      Open plan
                     </button>
                     <button
                       disabled={busy}

@@ -1,5 +1,11 @@
 # Project status
 
+## V2.7 · Consumer experience preview
+
+- Added the household landing page, welcome goals and city presets, three-step setup, five primary destinations and a saved-plan outlook. Explore includes the simulated Karachi Digital Twin and reference profile. The Guide retrieves reviewed sources independently of personal Copilot.
+- New home drafts survive navigation inside the verified workspace only. Refresh or sign-out clears unsaved inputs. Saving a home is independent of planning. Live weather and private AI availability still depend on providers. Sample solar is explicit.
+- In `apps/web`, `npm.cmd ci --prefer-offline --no-audit --no-fund`, `npm.cmd run typecheck`, `npm.cmd run lint` and `npm.cmd run build` passed locally (30 pages). The branch targets preview review only.
+
 ## V2.6 · Stabilization (functional candidate verified)
 
 Feature freeze continues. See the [V2.6 stabilization evidence and release gates](V26_STABILIZATION.md). The first changes address account proxy request deadlines and cloud failure handling. Both disposable hosted Auth accounts confirmed and logged in; two-way household, bill, analysis, profile, and preference isolation and account cleanup passed. The operator updated the Supabase canonical Site URL and callback allowlist. A fresh disposable confirmation and provider login succeeded; hosted login, welcome landing, authenticated cloud proxy and logout passed HTTP integration. Same-browser recovery now succeeded: the operator reached the password form and welcome page, the previous password and session were rejected, and the disposable account was removed. Fresh registration, confirmation, completed onboarding, dashboard and authenticated V2.6 preview requests passed; the disposable account and associated records were removed. Populated private-plan testing is deferred while private mode is disabled. Production promotion and post-merge smoke verification are the remaining release steps.

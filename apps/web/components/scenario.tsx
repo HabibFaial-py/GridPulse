@@ -68,10 +68,9 @@ export function Scenario({ mode }: { mode: Mode }) {
   };
   return (
     <section className="dashboard product">
-      <h1>What-If Lab</h1>
+      <h1>Compare scenarios</h1>
       <p className="profile-meta">
-        Test a change before you make it. Compare modeled costs, backup and
-        appliance times while keeping your saved home settings.
+        What would a bigger battery or a longer power cut change? Compare estimates without changing your home.
       </p>
       {(error || warning) && (
         <p className="notice card" role="alert">
@@ -395,6 +394,7 @@ function ScenarioForm({
               ))}
             </details>
           </details>
+          <p className="profile-note">Solar source · {(c.mode === "adjusted" ? c.adjusted_base : c.mode) === "synthetic" ? "Sample solar day" : "Weather forecast"}. Prices are unverified.</p>
           <div className="link-row">
             <button className="primary-action">
               {busy ? "Calculating plans…" : "Run scenario comparison"}
@@ -405,15 +405,18 @@ function ScenarioForm({
       </form>
       {busy && (
         <p role="status" className="status-surface">
-          Running dispatch and outage scenarios for the selected assumptions.
+          Calculating appliance times, grid costs and backup for both plans.
         </p>
       )}
       {error && (
         <p className="card notice" role="alert">
           {error}
-          {!reference &&
-            c.mode !== "synthetic" &&
-            " If weather is unavailable, choose the synthetic solar source or select a saved comparison."}
+          {(c.mode === "adjusted" ? c.adjusted_base : c.mode) !== "synthetic" && (
+            <button className="text-action" onClick={() => {
+              update({ mode: c.solar_multiplier === 1 ? "synthetic" : "adjusted", adjusted_base: "synthetic" });
+              setError("");
+            }}>Use a sample solar day for the scenario</button>
+          )}
         </p>
       )}
       {result && (

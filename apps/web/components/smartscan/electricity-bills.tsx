@@ -45,7 +45,10 @@ function BillInsights({ rows }: { rows: BillRecord[] }) {
     <section className="scan-insights card" aria-label="Bill insights">
       <div className="scan-heading">
         <div>
-          <h2>Monthly trend</h2>
+          <h2>{format(rows[0].total_units)} units on your latest bill</h2>
+          <p>{stats.unitsChange == null ? "Add consecutive bills to compare use." :
+            stats.unitsChange === 0 ? "The same usage as last month." :
+            format(Math.abs(stats.unitsChange)) + "% " + (stats.unitsChange > 0 ? "more" : "less") + " than last month."}</p>
           <p className="profile-note">
             Latest bill {monthName(rows[0].billing_month)} · {rows[0].provider}
           </p>
@@ -61,6 +64,8 @@ function BillInsights({ rows }: { rows: BillRecord[] }) {
           </select>
         </label>
       </div>
+      <details>
+        <summary>Monthly trend</summary>
       <ol
         className="scan-chart"
         aria-label={
@@ -87,6 +92,7 @@ function BillInsights({ rows }: { rows: BillRecord[] }) {
           </li>
         ))}
       </ol>
+      </details>
       <details className="plan-disclosure">
         <summary>Usage and cost breakdown</summary>
         <dl className="scan-stats">
@@ -320,7 +326,7 @@ export function ElectricityBills({ mode }: { mode: Mode }) {
         <div>
           <h1>Electricity bills</h1>
           <p className="profile-meta">
-            Track the usage and amounts shown on your bills.
+            See how your electricity use and payments change month to month.
           </p>
         </div>
         <button
@@ -377,10 +383,9 @@ export function ElectricityBills({ mode }: { mode: Mode }) {
       )}
       {rows?.length === 0 && !scan && (
         <div className="notice card">
-          <h2>Add your first bill</h2>
+          <h2>Have a bill handy?</h2>
           <p>
-            Save billed units and the amount due to start tracking your monthly
-            usage.
+            Choose “Scan or add a bill” to take a photo, upload a PDF or type the details. Check the units and amount before saving.
           </p>
         </div>
       )}

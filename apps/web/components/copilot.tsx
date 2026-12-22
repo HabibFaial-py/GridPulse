@@ -180,7 +180,7 @@ export function Copilot({ mode, days }: { mode: Mode; days: string[] }) {
                         disabled={pending !== null}
                         onClick={() => action(offset, undefined, true)}
                       >
-                        Use synthetic solar
+                        Use a sample solar day
                       </button>
                     )}
                   </div>

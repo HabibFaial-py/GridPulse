@@ -3,7 +3,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { authConfig, authCookieOptions } from "./lib/auth-config";
 
 const workspacePaths = [
-  "/dashboard", "/copilot", "/energy-copilot", "/energy-guide", "/bills",
+  "/dashboard", "/reference", "/twin", "/copilot", "/energy-copilot", "/energy-guide", "/bills",
   "/welcome", "/onboarding", "/household", "/schedule", "/outage", "/investment",
   "/what-if", "/risk", "/history", "/historical-performance", "/settings", "/account",
 ];
@@ -58,6 +58,8 @@ export async function proxy(request: NextRequest) {
 export const config = {
   matcher: [
     "/dashboard/:path*",
+    "/twin",
+    "/reference",
     "/copilot",
     "/energy-copilot",
     "/energy-guide",

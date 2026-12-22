@@ -57,7 +57,7 @@ export function OutagePlanner({
       <h1>
         {calculator
           ? "Home energy calculators"
-          : "Battery backup"}
+          : "How long will my battery last?"}
       </h1>
       {error && (
         <p role="alert" className="notice card">
@@ -76,6 +76,10 @@ export function OutagePlanner({
       ) : (
         <p role="status" className="notice card">Loading backup settings…</p>
       )}
+      {!calculator && <details className="plan-disclosure">
+        <summary>Check the cost of one appliance</summary>
+        <CostCalculator />
+      </details>}
       {!calculator && (
         <p className="tool-help"><Link className="text-action" href="/energy-copilot?topic=backup">Ask AI Copilot about backup</Link></p>
       )}
@@ -109,18 +113,31 @@ function ManualBackup() {
     }));
   }
   return (
-    <section className="card">
-      <h2>Estimate backup with your equipment</h2>
-      <p>Enter your actual battery and appliance specifications. No household setup is required.</p>
-      <form onSubmit={calculate} onChange={() => setResult(null)}>
+    <section className="card manual-backup">
+      <h2>Check your backup time</h2>
+      <p>Use your battery label and the combined power of the appliances you want to keep on. Divide watts by 1,000 to get kW.</p>
+      <form onSubmit={calculate} onChange={() => setResult(null)} onInvalidCapture={event => {
+        const section = (event.target as HTMLElement).closest("details");
+        if (section) section.open = true;
+      }}>
         <div className="plan-inputs">
-          {manualFields.map((field) => (
+          {manualFields.filter(field => ["capacity", "charge", "load"].includes(field.name)).map((field) => (
             <label key={field.name}>
               {field.label}
               <input name={field.name} type="number" inputMode="decimal" min={field.min} max={field.max} step="any" required />
             </label>
           ))}
         </div>
+        <details>
+          <summary>Battery and inverter limits (required)</summary>
+          <div className="plan-inputs">
+            {manualFields.slice(2, 6).map(field => (
+              <label key={field.name}>{field.label}
+                <input name={field.name} type="number" inputMode="decimal" min={field.min} max={field.max} step="any" required />
+              </label>
+            ))}
+          </div>
+        </details>
         <button type="submit" className="primary-action">Calculate backup</button>
       </form>
       {result && (
@@ -268,7 +285,7 @@ function OutageInputs({
     setFault("");
   }
 
-  async function simulate(event: FormEvent) {
+  async function simulate(event: FormEvent, sample = false) {
     event.preventDefault();
     if (request.current) return;
     setFault("");
@@ -302,7 +319,7 @@ function OutageInputs({
         configuration: {
           ...configuration,
           day_offset: 0,
-          mode: "live",
+          mode: sample ? "synthetic" : "live",
           solar_multiplier: 1,
           demand_multiplier: 1,
           solar: { ...configuration.solar, inverter_ac_kw: inverter },
@@ -344,7 +361,7 @@ function OutageInputs({
   }
 
   return (
-    <form onSubmit={simulate} onChange={invalidateForecast}>
+    <form onSubmit={event => simulate(event)} onChange={invalidateForecast}>
       <div className="backup-simple">
         <section className="backup-result" aria-label="Instant backup estimate">
           <h2>Estimated backup time</h2>
@@ -580,7 +597,8 @@ function OutageInputs({
             )}
             {fault && (
               <p className="notice" role="alert">
-                {fault}
+                {fault}{" "}
+                <button type="button" className="text-action" onClick={event => simulate(event, true)}>Try a sample solar day</button>
               </p>
             )}
             {forecast?.status === "ready" && (
@@ -776,6 +794,7 @@ export function CostCalculator() {
     <section className="dashboard product">
       <div className="card chart-card">
         <h2>What does one appliance cost to run?</h2>
+        <p className="profile-note">The starting wattage and hours are estimates. Replace the unverified rate with the price per unit on your bill.</p>
         <div className="compare-presets">
           {appliances.map((item) => (
             <button

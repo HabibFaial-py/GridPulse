@@ -18,11 +18,12 @@ export default async function WelcomePage({
   const field = (value: unknown) => typeof value === "string" ? value : "";
   return (
     <section className="auth-card">
-      <p className="gp-eyebrow">YOUR ENERGY WORKSPACE</p>
       <h1>{edit ? "Edit your profile" : "Welcome to GridPulse"}</h1>
-      <p className="auth-description">Tell us a little about yourself. All fields are optional, and you can explore the workspace without a household.</p>
+      <p className="auth-description">Choose what matters to you. You can change these answers in your account.</p>
       <WelcomeForm edit={edit} initial={{
         name: field(data?.display_name),
+        goal: field(welcome?.goal),
+        city: field(welcome?.city),
         age: field(welcome?.age_range),
         country: field(welcome?.country),
         referral: field(welcome?.referral),

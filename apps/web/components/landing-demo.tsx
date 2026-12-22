@@ -44,8 +44,8 @@ export function LandingDemo() {
         Illustration using a 6 kWh battery at 70%, a 20% minimum, 95% discharge
         efficiency and zero solar.
       </p>
-      <Link href="/outage" className="text-action">
-        Try my own appliances
+      <Link href="/register" className="text-action">
+        Sign up to check my backup
       </Link>
     </div>
   );

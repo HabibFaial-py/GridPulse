@@ -73,18 +73,19 @@ export function WorkspaceDashboard({
     records?.find((record) => record.analysis_date === today) ??
     records?.[0];
   useEffect(() => {
-    const version = ++requestVersion.current;
+    let active = true;
+    const version = requestVersion.current;
     if (saved)
       openRecord(saved, mode).then(
         (record) => {
-          if (version === requestVersion.current) setLoaded(record);
+          if (active && version === requestVersion.current) setLoaded(record);
         },
         (cause) => {
-          if (version === requestVersion.current) setError(cause.message);
+          if (active && version === requestVersion.current) setError(cause.message);
         },
       );
     return () => {
-      requestVersion.current++;
+      active = false;
     };
   }, [saved, mode]);
 

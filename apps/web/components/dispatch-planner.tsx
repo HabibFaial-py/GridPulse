@@ -98,8 +98,8 @@ function DispatchResults({ plan, capacity }: { plan: DispatchPlan; capacity: num
             <LineChart data={soc} margin={{ right: 20, top: 8 }}>
               <CartesianGrid vertical={false} /><XAxis dataKey="time" ticks={["00:00","06:00","12:00","18:00","24:00"]} fontSize={11} />
               <YAxis domain={[0,100]} unit="%" width={48} fontSize={11} /><Tooltip />
-              <ReferenceLine y={100 * plan.policy.reserve_soc} stroke="#9b5d14" strokeDasharray="4 4" />
-              <Line dataKey="percent" name="State of charge" unit="%" stroke="#13735e" strokeWidth={2.5} dot={false} isAnimationActive={false} />
+              <ReferenceLine y={100 * plan.policy.reserve_soc} stroke="var(--chart-solar, #9b5d14)" strokeDasharray="4 4" />
+              <Line dataKey="percent" name="State of charge" unit="%" stroke="var(--chart-demand, #13735e)" strokeWidth={2.5} dot={false} isAnimationActive={false} />
             </LineChart>
           </ResponsiveContainer></div>
         </section>

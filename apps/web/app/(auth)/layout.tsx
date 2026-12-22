@@ -1,6 +1,7 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { PulseMark } from "../../components/energy-icon";
+import { ThemeToggle } from "../../components/theme";
 
 export default function AuthLayout({ children }: { children: ReactNode }) {
   return (
@@ -13,7 +14,10 @@ export default function AuthLayout({ children }: { children: ReactNode }) {
         </div>
       </aside>
       <main className="gp-auth-main" id="content" tabIndex={-1}>
-        <Link href="/" className="gp-mobile-brand"><PulseMark /> GridPulse AI</Link>
+        <div className="entry-actions">
+          <Link href="/" className="gp-mobile-brand"><PulseMark /> GridPulse AI</Link>
+          <ThemeToggle />
+        </div>
         {children}
       </main>
     </div>

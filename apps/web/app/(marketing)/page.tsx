@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { PulseMark, EnergyIcon } from "../../components/energy-icon";
 import { LandingDemo } from "../../components/landing-demo";
+import { ThemeToggle } from "../../components/theme";
 import { redirect } from "next/navigation";
 import { afterSignIn, supabaseServer } from "../../lib/supabase-server";
 
@@ -13,7 +14,10 @@ export default async function Home() {
       <section className="rooftop">
         <header>
           <span className="gp-brand"><PulseMark /> GridPulse AI</span>
-          <Link href="/login">Sign in <EnergyIcon name="arrow" /></Link>
+          <div className="entry-actions">
+            <ThemeToggle />
+            <Link href="/login">Sign in <EnergyIcon name="arrow" /></Link>
+          </div>
         </header>
         <div>
           <h1>Home energy,<br />made <em>simple.</em></h1>

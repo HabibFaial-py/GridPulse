@@ -91,9 +91,9 @@ export function HouseholdProfile({ reference }: { reference: ReferenceHousehold 
       </dl>
       <div className="chart-grid">
         <ProfileChart title="Solar generation" description="Average AC power per half-hour."
-          color="#9b5d14" series="solar" points={points} />
+          color="var(--chart-solar, #9b5d14)" series="solar" points={points} />
         <ProfileChart title="Household demand" description="Essential and other fixed loads per half-hour."
-          color="#13735e" series="demand" points={points} />
+          color="var(--chart-demand, #13735e)" series="demand" points={points} />
       </div>
       <p className="profile-note">Times are shown in Asia/Karachi. The profile and tariffs are illustrative.</p>
       <DispatchPlanner reference={reference} />

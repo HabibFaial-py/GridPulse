@@ -5,6 +5,8 @@ import "./consumer.css";
 import "./smartscan.css";
 import "./account-workspace.css";
 import "./experience.css";
+import "./theme.css";
+import { ThemeProvider } from "../components/theme";
 
 export const metadata: Metadata = {
   title: { default: "GridPulse AI", template: "%s · GridPulse AI" },
@@ -14,7 +16,19 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
-    <html lang="en">
+    <html lang="en" suppressHydrationWarning>
+      <head>
+        {/* Resolve the device preference before the first paint. */}
+        <script dangerouslySetInnerHTML={{ __html: `
+          (() => {
+            let choice;
+            try { choice = localStorage.getItem("gridpulse.theme"); } catch {}
+            document.documentElement.dataset.appearance = choice === "dark" || choice === "light" ? choice : "system";
+            const dark = choice === "dark" || (choice !== "light" && matchMedia("(prefers-color-scheme: dark)").matches);
+            document.documentElement.dataset.theme = dark ? "dark" : "light";
+          })();
+        ` }} />
+      </head>
       <body>
         <a
           href="#content"
@@ -22,7 +36,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
         >
           Skip to content
         </a>
-        {children}
+        <ThemeProvider>{children}</ThemeProvider>
       </body>
     </html>
   );

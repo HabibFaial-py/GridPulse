@@ -20,6 +20,7 @@
 
 ## V2.7 · Consumer experience preview
 
+- Added browser-local Light, Dark and System appearance controls, including chart and form colors. `npm.cmd run build` (30 pages) and `npm.cmd run lint` passed. Chrome verified system changes, manual switching and persistence after reload on the landing and sign-in routes.
 - Added the household landing page, welcome goals and city presets, three-step setup, five primary destinations and a saved-plan outlook. Explore includes the simulated Karachi Digital Twin and reference profile. The Guide retrieves reviewed sources independently of personal Copilot.
 - New home drafts survive navigation inside the verified workspace only. Refresh or sign-out clears unsaved inputs. Saving a home is independent of planning. Live weather and private AI availability still depend on providers. Sample solar is explicit.
 - In `apps/web`, `npm.cmd ci --prefer-offline --no-audit --no-fund`, `npm.cmd run typecheck`, `npm.cmd run lint` and `npm.cmd run build` passed locally (30 pages). The branch targets preview review only.

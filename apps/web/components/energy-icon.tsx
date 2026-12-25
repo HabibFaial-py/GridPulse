@@ -1,6 +1,8 @@
 ﻿import type { SVGProps } from "react";
 
 const drawings = {
+  moon: <path d="M20.7 14.4A9 9 0 0 1 9.6 3.3a9 9 0 1 0 11.1 11.1Z" />,
+  system: <><rect x="2" y="4" width="20" height="14" rx="2" /><path d="M12 18v3m-4 0h8" /></>,
   bill: <path d="M5 3h14v18l-3.5-2-3.5 2-3.5-2L5 21zM9 8h6m-6 5h4" />,
   ask: <path d="M20 13a5 5 0 0 1-5 5H9l-5 3v-8a8 8 0 1 1 16 0ZM9 11h6m-6 3h3" />,
   person: <><circle cx="12" cy="8" r="4" /><path d="M4 21a8 7 0 0 1 16 0" /></>,

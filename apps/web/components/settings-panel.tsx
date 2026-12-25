@@ -13,12 +13,20 @@ import {
 import { useWorkspace } from "../lib/use-workspace";
 import { Numbers } from "./household-fields";
 import { NotificationSettings } from "./notification-settings";
+import { ThemePicker } from "./theme";
 
 export function SettingsPanel({ mode }: { mode: Mode }) {
   const { state, error } = useWorkspace(mode);
   return (
     <section className="dashboard product settings-page">
       <h1>Settings</h1>
+      <section className="appearance">
+        <div>
+          <h2>Appearance</h2>
+          <p>Saved in this browser. System follows your device.</p>
+        </div>
+        <ThemePicker />
+      </section>
       <p className="profile-meta">
         {mode === "account"
           ? "Your planning and email preferences are saved to your account."

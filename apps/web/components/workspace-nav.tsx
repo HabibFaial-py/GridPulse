@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef } from "react";
 import { logout } from "../app/auth/actions";
+import { ThemePicker } from "./theme";
 import { EnergyIcon, type EnergyIconName } from "./energy-icon";
 
 type Destination = [string, string, EnergyIconName];
@@ -67,6 +68,7 @@ export function WorkspaceNav() {
         <summary aria-label={label}><EnergyIcon name={icon} /><span>{label}</span></summary>
         <div>
           {links.map(link)}
+          {links === account && <ThemePicker compact />}
           {links === account && <form action={logout}><button type="submit">Sign out</button></form>}
         </div>
       </details>

@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { AskNavigation } from "./workspace-nav";
 import { z } from "zod";
+import { cloud } from "../lib/workspace";
 
 const suggestions = [
   ["net_billing", "How does net billing differ for new and existing agreements?"],
@@ -25,7 +26,8 @@ const citationSchema = z.object({
   note: z.string(),
 });
 const answerSchema = z.object({
-  mode: z.enum(["retrieval", "abstained"]),
+  mode: z.enum(["retrieval", "abstained", "gemini"]),
+  provider_notice: z.string().optional(),
   language: z.enum(["en", "ur"]),
   reviewed_on: z.string(),
   archive: z.boolean(),
@@ -103,7 +105,18 @@ function Sources({ answer }: { answer: GuideAnswer }) {
 
 type Exchange = { id: string; question: string; answer: GuideAnswer };
 
-export function EnergyGuide() {
+export function EnergyGuide({ signedIn }: { signedIn: boolean }) {
+  const [canEvaluate, setCanEvaluate] = useState(false);
+  const [gemini, setGemini] = useState(false);
+  useEffect(() => {
+    if (!signedIn) return;
+    let active = true;
+    cloud<{ guide_gemini: boolean }>("copilot/capabilities").then(
+      (cap) => { if (active) setCanEvaluate(cap.guide_gemini === true); },
+      () => { if (active) setCanEvaluate(false); },
+    );
+    return () => { active = false; };
+  }, [signedIn]);
   const [question, setQuestion] = useState("");
   const [thread, setThread] = useState<Exchange[]>([]);
   const [waiting, setWaiting] = useState("");
@@ -127,6 +140,7 @@ export function EnergyGuide() {
   function reset() {
     cancel();
     setThread([]);
+    setGemini(false);
     setQuestion("");
     setError("");
     input.current?.focus();
@@ -141,7 +155,19 @@ export function EnergyGuide() {
     setError("");
     setQuestion(trimmed);
     try {
-      const result = await ask(template ? { template } : { question: trimmed }, controller.signal);
+      let result: GuideAnswer;
+      if (signedIn && canEvaluate && gemini && template) {
+        try {
+          const response = await cloud("guide/answer", "POST", { template, eligible: true });
+          result = answerSchema.parse(response);
+        } catch {
+          if (controller.signal.aborted) return;
+          result = await ask({ template }, controller.signal);
+          result.provider_notice = "Gemini is unavailable. Showing reviewed sources.";
+        }
+      } else {
+        result = await ask(template ? { template } : { question: trimmed }, controller.signal);
+      }
       if (pending.current !== controller) return;
       setThread((current) => [...current, { id: crypto.randomUUID(), question: trimmed, answer: result }].slice(-20));
       setQuestion("");
@@ -174,6 +200,12 @@ export function EnergyGuide() {
           <div className="gp-chat-welcome">
             <h2>What would you like to know?</h2>
             <p>Choose a question or write your own below.</p>
+            {signedIn && canEvaluate && (
+              <label className="profile-note">
+                <input type="checkbox" checked={gemini} onChange={(e) => setGemini(e.target.checked)} />{" "}
+                Let Gemini order reviewed notes for these suggested questions
+              </label>
+            )}
             <div className="gp-chat-starters">
               {suggestions.map(([id, text]) => (
                 <button type="button" key={id} onClick={() => void send(text, id)}>{text}</button>
@@ -186,6 +218,8 @@ export function EnergyGuide() {
             <div className="gp-chat-user" dir="auto"><span>You</span><p>{asked}</p></div>
             <article className="gp-chat-answer" aria-label="Energy Guide answer">
               <h2>Energy Guide</h2>
+              {answer.mode === "gemini" && <p className="profile-note">Gemini ordered the reviewed notes.</p>}
+              {answer.provider_notice && <p className="profile-note">{answer.provider_notice}</p>}
               {answer.message && <p lang={answer.language} dir="auto">{answer.message}</p>}
               {answer.answer.map((part) => {
                 const index = answer.citations.findIndex((source) => source.id === part.citation_id);

@@ -64,6 +64,17 @@ The proposal UUID deduplicates retries. Original analyses remain intact.
 Reference proposals cannot be applied. Account data never enters Gemini, even
 when private local calculations are enabled.
 
+## Evaluator recovery
+
+[Render evaluator settings](DEPLOYMENT.md#render-evaluator-configuration) enable
+an opt-in fictional home independently of private mode. Changing context clears
+the active conversation. A failed evaluator turn can run as a new local
+reference question without its Gemini handle or another provider reservation.
+This keeps partial provider steps out of local history. The provider adapter
+sends typed function declarations and validates all arguments locally.
+A provider 400 maps to a sanitized configuration error (HTTP 503), rate
+limits remain 429 and temporary unavailability returns 503.
+
 ## Limits and failure handling
 
 One investigation at a time per worker shares the existing analysis semaphore.

@@ -1,5 +1,25 @@
 # Project status
 
+## V2.7.2 · Gemini reliability
+
+- Built from main `52e9e22` including PR #7. Approved evaluators can opt into
+  reference-only Copilot without private context. A failed turn offers a new
+  local calculation. Energy Guide can order reviewed notes for fixed suggestions
+  with `GUIDE_GEMINI_ENABLED=true`. Free-text retrieval stays local. Both paths
+  require verified identity, exact evaluator membership, opt-in and the existing
+  quota reservation before provider I/O. See [Render settings](DEPLOYMENT.md#render-evaluator-configuration).
+- The SDK uses a reviewed model, typed function declarations and a constrained
+  citation ID schema. Simulated HTTP 400, 429 and 503 responses verified safe
+  recovery and single-attempt accounting. Hosted Gemini key acceptance, live
+  quotas and staging two-account checks remain unverified.
+- In `services/api` on Python 3.12.16, `uv sync --locked --python 3.12 --offline`
+  succeeded. `uv run --locked --offline pytest -q tests/test_agent.py
+  tests/test_energy_guide.py --tb=short` passed 24 tests with one existing
+  Starlette TestClient warning. Ruff check and format check passed on six
+  changed Python files. In `apps/web`, `npm.cmd ci --offline --no-audit --no-fund`,
+  `npm.cmd run typecheck` and ESLint with `--max-warnings=0` on the four changed
+  web files passed. Provider tests used mock HTTP transports.
+
 ## V2.7.1 · Weather reliability
 
 - Based on main `8a1f031`. Open-Meteo now honors numeric and HTTP-date retry

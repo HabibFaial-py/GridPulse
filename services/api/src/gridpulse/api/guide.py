@@ -17,8 +17,6 @@ from gridpulse.knowledge.retrieval import TEMPLATES, Template, answer, apply_sel
 from gridpulse.repositories.supabase import CloudError
 
 router = APIRouter(prefix="/api/v1", tags=["Energy Guide"])
-# The initial release serves reviewed sources directly while live assembly is unresolved.
-GUIDE_GEMINI_ENABLED = False
 Question = Annotated[str, StringConstraints(strip_whitespace=True, min_length=3, max_length=360)]
 
 
@@ -67,7 +65,7 @@ async def approved_answer(
     state = request.app.state
     repo, _, user = account
     result = await local_result(template=inputs.template)
-    if not GUIDE_GEMINI_ENABLED or result["mode"] == "abstained":
+    if not state.settings.guide_gemini_enabled or result["mode"] != "retrieval":
         return result
     if not inputs.eligible or not capabilities(state.settings, user)["gemini"]:
         return {
@@ -99,7 +97,13 @@ async def approved_answer(
                 selected = await provider.select_guide_notes(
                     TEMPLATES[inputs.template][0], public_notes
                 )
-        except (CloudError, TimeoutError, OSError):
+        except CloudError as exc:
+            reason = "rate limited" if exc.status == 429 else "unavailable"
+            return {
+                **result,
+                "provider_notice": f"Gemini is {reason}. Showing locally reviewed notes.",
+            }
+        except (TimeoutError, OSError):
             return {
                 **result,
                 "provider_notice": "Gemini is unavailable. Showing locally reviewed notes.",

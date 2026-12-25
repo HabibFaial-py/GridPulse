@@ -184,6 +184,9 @@ export function EnergyCopilot({
   const [homes, setHomes] = useState<Household[]>([]);
   const [homesLoaded, setHomesLoaded] = useState(false);
   const [home, setHome] = useState("");
+  const [reference, setReference] = useState(false);
+  const evaluating = Boolean(signedIn && cap?.gemini && reference);
+  const available = evaluating || (cap?.private && home);
 
   const [synthetic, setSynthetic] = useState(false);
   const [lang, setLang] = useState("auto");
@@ -206,7 +209,7 @@ export function EnergyCopilot({
   const [reload, setReload] = useState(0);
   const controller = useRef<AbortController | null>(null);
   const last = items.at(-1)?.data;
-  const selected = homes.find((h) => h.id === home);
+  const selected = evaluating ? undefined : homes.find((h) => h.id === home);
   const applianceNames = selected?.configuration.load.appliances?.map(
     (a) => a.name,
   ) ?? ["Washing machine", "Water pump"];
@@ -249,8 +252,9 @@ export function EnergyCopilot({
     setCompleted([]);
     setGrid("as_planned");
   }
-  async function ask(question: string) {
-    if (busy || !question.trim() || !home || !cap?.private) return;
+  async function ask(question: string, local = false) {
+    if (busy || !question.trim() || !available) return;
+    const useGemini = evaluating && !local;
     const control = new AbortController();
     controller.current = control;
     const id = crypto.randomUUID();
@@ -285,11 +289,11 @@ export function EnergyCopilot({
           message: question,
           request_id: id,
           language: lang,
-          previous: last?.id,
+          previous: last?.provider === (useGemini ? "gemini" : "local") ? last.id : undefined,
           synthetic,
-          gemini: false,
-          eligible: false,
-          installation_id: home,
+          gemini: useGemini,
+          eligible: useGemini,
+          installation_id: evaluating ? undefined : home,
           charge: charge === "" ? null : Number(charge),
           completed,
           grid,
@@ -323,13 +327,30 @@ export function EnergyCopilot({
           "What if tomorrow is cloudy?",
           "Propose a plan with a 15 kWh battery.",
         ];
-  const disabled = busy || !cap?.private || !home;
-  if (!cap?.private || !home) return (
+  const disabled = busy || !available;
+  const optIn = signedIn && cap?.gemini && (
+    <label className="profile-meta">
+      <input
+        type="checkbox"
+        checked={reference}
+        disabled={busy}
+        onChange={(event) => {
+          reset();
+          setReference(event.target.checked);
+        }}
+      />{" "}
+      Evaluate Gemini with a fictional home
+    </label>
+  );
+  if (!available) return (
     <section className="dashboard product">
       <AskNavigation />
       <h1>Personal Copilot</h1>
+      {optIn}
       <p className="notice card" role={error ? "alert" : "status"}>
-        {error || (!cap ? "Loading your Copilot settings…" : !cap.private
+        {error || (cap?.gemini && !cap.private
+          ? "Select the fictional home to test Gemini with sample data."
+          : !cap ? "Loading your Copilot settings…" : !cap.private
           ? "Personalized AI is currently unavailable. Search the Energy Guide for general questions, or use a calculator below."
           : homesLoaded ? "Set up a household to use personalized Copilot." : "Loading your saved household…")}
       </p>
@@ -352,8 +373,11 @@ export function EnergyCopilot({
           <button className="text-action" onClick={reset}>Reset conversation</button>
         )}
       </div>
+      {optIn}
       <p className="profile-meta">
-        Ask about {selected?.name}. Copilot uses GridPulse calculations with Gemini turned off.
+        {evaluating
+          ? "Use fictional examples only. Gemini selects tools from locally identified topics."
+          : <>Ask about {selected?.name}. Copilot uses GridPulse calculations with Gemini turned off.</>}
       </p>
       <div className="agent-layout">
         <div id="agent-conversation">
@@ -368,6 +392,9 @@ export function EnergyCopilot({
               <p className="agent-question" dir="auto">
                 {items.at(-1)?.question}
               </p>
+              {evaluating && last.provider === "local" && (
+                <p className="profile-meta">Calculated locally. Your next Gemini question starts a new conversation.</p>
+              )}
               <Results data={last} />
               {last.results.propose_plan && (
                 <Proposal
@@ -420,6 +447,11 @@ export function EnergyCopilot({
               {error && (
                 <div role="alert" className="card notice">
                   <p>{error}</p>
+                  {evaluating && message.trim() && (
+                    <button className="secondary-action" disabled={busy} onClick={() => ask(message, true)}>
+                      Calculate locally as a new fictional example
+                    </button>
+                  )}
                   <button
                     className="secondary-action"
                     onClick={() => {
@@ -497,8 +529,8 @@ export function EnergyCopilot({
           </details>
           <details className="agent-settings">
             <summary>Calculation settings</summary>
-            <h2>{selected?.name}</h2>
-            {cap?.private && (
+            <h2>{evaluating ? "Fictional home" : selected?.name}</h2>
+            {cap?.private && !evaluating && (
               <label>
                 Household
                 <select

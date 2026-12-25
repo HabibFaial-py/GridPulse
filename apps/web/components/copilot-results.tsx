@@ -60,6 +60,7 @@ export type ResponseData = {
   generated_at: string;
   expires_at: string;
   reference: boolean;
+  provider: "gemini" | "local";
   results: {
     get_investment_benchmark?: {
       start: string;

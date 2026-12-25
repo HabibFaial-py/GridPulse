@@ -1,5 +1,36 @@
 # Local startup and deployment
 
+## Open-Meteo forecasts
+
+The API shares up to 32 forecasts per process. A matching Karachi date, location,
+tilt and azimuth can reuse a forecast for 30 minutes by default
+(`GRIDPULSE_WEATHER_CACHE_SECONDS`). Explicit refresh waits at least a minute
+between successful fetches. A successful fetch is `live`, a fresh reuse is
+`cached`, and fallback after a failed or blocked update is `stale` only while
+the original retrieval is less than six hours old. Sample solar is `synthetic`
+and bypasses Open-Meteo. The public twin retains its separate fallback policy.
+
+A 429 pauses all keys for at least a minute. A 503 with a valid Retry-After
+also pauses requests immediately. Both delay seconds and HTTP dates apply.
+Transient failures without a provider deadline get at most three five-second
+attempts with jittered exponential backoff. Exhausted 503s pause the provider.
+Other failures pause the matching key for a minute.
+
+Memory is the default. For a single API process with reusable local storage,
+set `GRIDPULSE_WEATHER_CACHE_DIR` to a private writable directory outside
+version control. The API atomically replaces `open-meteo-v1.json` there after
+successful fetches and provider pauses. The snapshot stores hashed request
+keys, normalized hourly weather, original retrieval times and the provider
+retry deadline. Restrict directory access to the API. Expired entries are
+skipped on restore and dropped on the next write. Stop the process and remove
+the snapshot to clear it. Per-key failures and in-flight requests are local
+to the process. Each worker needs its own directory.
+
+A restart with the same files can avoid repeated calls during an outage.
+The free Render configuration uses ephemeral storage and can start cold after
+replacement. A shared durable cache would require storage and coordination
+across workers. The existing single-process preview can use the memory default.
+
 ## Solar Investment Planner
 
 The web application uses the existing public API origin. The API ships the

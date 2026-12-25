@@ -1,5 +1,23 @@
 # Project status
 
+## V2.7.1 · Weather reliability
+
+- Based on main `8a1f031`. Open-Meteo now honors numeric and HTTP-date retry
+  deadlines, pauses across request keys and bounds transient retries with
+  exponential backoff and jitter. Exact-key fallback checks age again after
+  waiting. The existing forecast API distinguishes live, cached, stale and
+  explicitly selected sample solar.
+- Optional [single-process forecast snapshots](DEPLOYMENT.md#open-meteo-forecasts)
+  preserve retrieval times and provider pauses across restarts with reusable
+  storage. The free preview defaults to memory.
+- In `services/api`, `uv sync --locked --python 3.12 --offline` installed the
+  locked environment with Python 3.12.16. `uv run --locked --offline pytest -q
+  tests/test_weather_cache.py tests/test_energy_analysis.py tests/test_replanning.py
+  tests/test_api.py::test_offline_analysis_response` passed 21 checks (5.61 s).
+  Open-Meteo responses and failures were simulated with HTTPX MockTransport.
+  `ruff check` and `ruff format --check` passed on the four touched Python files.
+  Hosted restart recovery and live quota behavior remain unverified.
+
 ## V2.7 · Consumer experience preview
 
 - Added the household landing page, welcome goals and city presets, three-step setup, five primary destinations and a saved-plan outlook. Explore includes the simulated Karachi Digital Twin and reference profile. The Guide retrieves reviewed sources independently of personal Copilot.

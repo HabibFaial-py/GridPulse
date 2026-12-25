@@ -63,7 +63,7 @@ def create_app(settings: Settings | None = None) -> CORSMiddleware:
         settings.brevo_reply_to_email,
     )
     app.state.twin = TwinCache()
-    app.state.weather = WeatherProvider(settings.weather_cache_seconds)
+    app.state.weather = WeatherProvider(settings.weather_cache_seconds, settings.weather_cache_dir)
     app.state.history_cache = settings.history_cache
     app.state.analysis_slots = asyncio.Semaphore(settings.analysis_concurrency)
 

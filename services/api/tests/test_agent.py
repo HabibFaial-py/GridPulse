@@ -304,6 +304,10 @@ def test_gemini_sdk_conversation(monkeypatch):
     reply = client.post(PRIVATE + "turns", json=body)
     assert reply.status_code == 200, reply.text
     assert len(payloads) == 2
+    functions = payloads[0]["tools"][0]["functionDeclarations"]
+    compare = next(f for f in functions if f["name"] == "compare_scenarios")
+    assert compare["parameters"]["required"] == ["dimension"]
+    assert "additionalProperties" not in str(functions)
     assert "Private" not in str(payloads)
     contents = payloads[1]["contents"]
     assert contents[1]["parts"][0]["thoughtSignature"] == "c2ln"
@@ -316,4 +320,31 @@ def test_gemini_sdk_conversation(monkeypatch):
     assert "Try local mode" in unavailable.json()["error"]["message"]
     assert "upstream detail" not in unavailable.text
     assert db.attempts == len(payloads) == 4
+    failure_status = 400
+    rejected = client.post(PRIVATE + "turns", json=body)
+    assert rejected.status_code == 503 and "settings" in rejected.text
+    assert "upstream detail" not in rejected.text
+    assert db.attempts == len(payloads) == 5
+    local = client.post(PRIVATE + "turns", json={**body, "gemini": False, "eligible": False})
+    assert local.json()["provider"] == "local" and db.attempts == len(payloads) == 5
     assert client.get("/health").status_code == 200
+
+
+def test_evaluator_config_is_exact_and_server_only():
+    client, state, db = setup()
+    settings = state.settings
+    settings.copilot_evaluators = f" {uuid4()},\n{str(USER).upper()} "
+    allowed = client.get(PRIVATE + "capabilities").json()
+    assert allowed["gemini"] and str(USER) not in str(allowed)
+    assert not client.get("/api/v1/copilot/capabilities").json()["gemini"]
+    settings.copilot_evaluators = "*," + str(USER).replace("-", "- ", 1)
+    assert not client.get(PRIVATE + "capabilities").json()["gemini"]
+    settings.copilot_evaluators = str(USER)
+    settings.gemini_model = "unreviewed"
+    assert not client.get(PRIVATE + "capabilities").json()["gemini"]
+    assert db.attempts == 0
+    assert Settings(_env_file=None, GEMINI_API_KEY="  ").gemini_api_key.get_secret_value() == ""
+    assert (
+        Settings(_env_file=None, GEMINI_MODEL=" models/gemini-3.1-flash-lite ").gemini_model
+        == "gemini-3.1-flash-lite"
+    )

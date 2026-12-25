@@ -52,6 +52,7 @@ class Settings(BaseSettings):
     copilot_enabled: bool = Field(False, validation_alias="COPILOT_ENABLED")
     gemini_api_key: SecretStr = Field(SecretStr(""), validation_alias="GEMINI_API_KEY")
     gemini_model: str = Field("gemini-3.1-flash-lite", validation_alias="GEMINI_MODEL")
+    guide_gemini_enabled: bool = Field(False, validation_alias="GUIDE_GEMINI_ENABLED")
     copilot_private_context_enabled: bool = Field(
         False, validation_alias="COPILOT_PRIVATE_CONTEXT_ENABLED"
     )
@@ -68,6 +69,17 @@ class Settings(BaseSettings):
     copilot_daily_global_limit: int = Field(
         40, ge=1, le=500, validation_alias="COPILOT_DAILY_GLOBAL_LIMIT"
     )
+
+    @field_validator("gemini_model")
+    @classmethod
+    def normalize_model(cls, value: str) -> str:
+        return value.strip().removeprefix("models/")
+
+    @field_validator("gemini_api_key")
+    @classmethod
+    def clean_provider_key(cls, value: SecretStr) -> SecretStr:
+        key = value.get_secret_value().strip()
+        return SecretStr("") if re.search(r"\s", key) else SecretStr(key)
 
     @property
     def scheduler_configured(self) -> bool:

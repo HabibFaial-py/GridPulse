@@ -68,6 +68,7 @@ conversation handles. Existing CORS, API origin and Supabase settings apply.
 | --- | --- | --- |
 | `COPILOT_ENABLED` | false | Enable local reference turns |
 | `COPILOT_PRIVATE_CONTEXT_ENABLED` | false | Opt in to verified, owner-only local calculations |
+| `GUIDE_GEMINI_ENABLED` | false | Allow eligible signed-in evaluators to opt into ordering reviewed Guide notes |
 | `GEMINI_API_KEY` | empty | API process secret for professional testing |
 | `GEMINI_MODEL` | gemini-3.1-flash-lite | Only reviewed identifier accepted |
 | `COPILOT_EVALUATORS` | empty | Comma-separated UUIDs of individually vetted Supabase evaluators |
@@ -102,6 +103,63 @@ conversation handles. Existing CORS, API origin and Supabase settings apply.
    question with `COPILOT_MAX_MODEL_CALLS=1` and a low global budget. Record
    outcome and quota changes without credentials. Clear the evaluator list
    to disable external calls independently of local calculations.
+
+### Render evaluator configuration
+
+Use a restricted free evaluation service running V2.7.2 and its matching web
+build. The V2.7.2 controls appear only after authenticated capability checks.
+In Render, open **gridpulse-api > Environment > Environment Variables**.
+Add or edit these service-level values directly. The Blueprint omits these
+optional settings. Keep the existing origins and Supabase project. Check that
+`SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY` and `SUPABASE_SECRET_KEY` correspond
+to that same project and the existing quota migration above is installed.
+The server secret is required for the quota RPC. Never copy it into Vercel.
+
+```dotenv
+COPILOT_ENABLED=true
+COPILOT_PRIVATE_CONTEXT_ENABLED=false
+GEMINI_MODEL=gemini-3.1-flash-lite
+GUIDE_GEMINI_ENABLED=true
+COPILOT_MAX_MODEL_CALLS=1
+COPILOT_DAILY_USER_LIMIT=2
+COPILOT_DAILY_GLOBAL_LIMIT=5
+```
+
+Enter the following two values individually on the API service.
+
+- `GEMINI_API_KEY` takes the raw [Google AI Studio key](https://ai.google.dev/gemini-api/docs/api-key)
+  for the free project above. Use a current authorization key restricted to the
+  Generative Language API. Omit quotes, Bearer prefixes and JSON. The adapter
+  explicitly supplies this key to the Gemini Developer API. Leave Vertex AI
+  disabled. A key alone cannot establish model access or available quota.
+- `COPILOT_EVALUATORS` takes each approved user's **User UID** from Supabase
+  Authentication > Users. Enter canonical hyphenated UUIDs separated by commas,
+  without brackets, quotes or a trailing comment. Emails, installation IDs and
+  wildcards grant no access. An empty list disables external calls.
+
+Select **Save and deploy** after the release build is available. Check the
+[Render save options](https://render.com/docs/configure-environment-variables).
+A save without deployment takes effect on the next deploy. Keep the web
+application pointed at this API via the existing private account proxy.
+
+1. Verify public `GET /api/v1/copilot/capabilities` reports `gemini=false`.
+   In the approved session, check `GET /api/cloud/copilot/capabilities` on the
+   web origin for `enabled=true`, `private=false`, `gemini=true` and
+   `guide_gemini=true`. A second, unlisted account must see both Gemini flags
+   false. If disabled, verify the deployed revision, exact UUID, flags, model
+   and presence of server secrets. Capabilities check configuration locally.
+2. With the one-call cap, use one fictional demand question in the Copilot
+   evaluator option. For Guide, opt in and use one suggested question with
+   current evidence. Verify quota deltas and citation IDs. Each model attempt
+   costs one reservation even on failure. A multi-step investigation may exceed
+   this initial one-call cap. Local mode and free-text Guide search use zero.
+3. For a rejected request (400), check the key restriction, model and deployed
+   schema. For 401/403 from the provider, check key and project access. GridPulse
+   403 before reservation indicates a failed evaluator or context check. For
+   429 check the shared budget and provider quota. For 503 use the local option
+   or reviewed notes. Avoid repeated retries. Disable Guide assembly alone with
+   `GUIDE_GEMINI_ENABLED=false`, or clear `COPILOT_EVALUATORS` and redeploy
+   for local-only access.
 
 ## Optional Supabase setup
 

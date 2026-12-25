@@ -125,7 +125,13 @@ def test_public_template_only_quota_and_citation_validation(monkeypatch):
     reviewed = client.post(PUBLIC, json={"template": "net_billing"}).json()
     assert client.post(APPROVED, json=payload).json() == reviewed
     assert not provider.seen and cloud.used == 0
-    monkeypatch.setattr("gridpulse.api.guide.GUIDE_GEMINI_ENABLED", True)
+    assert not client.get("/api/v1/account/copilot/capabilities").json()["guide_gemini"]
+    monkeypatch.setattr(state.settings, "guide_gemini_enabled", True)
+    assert client.get("/api/v1/account/copilot/capabilities").json()["guide_gemini"]
+    with monkeypatch.context() as patch:
+        patch.setattr(state.settings, "copilot_evaluators", "")
+        assert client.post(APPROVED, json=payload).json()["mode"] == "retrieval"
+    assert client.post(APPROVED, json=payload | {"eligible": False}).json()["mode"] == "retrieval"
     assert (
         client.post(APPROVED, json=payload | {"question": "private bill 0123456789"}).status_code
         == 422
@@ -168,4 +174,59 @@ def test_public_template_only_quota_and_citation_validation(monkeypatch):
         assert fallback["mode"] == "retrieval"
         assert fallback["answer"] == reviewed["answer"]
         assert fallback["citations"] == reviewed["citations"]
-        assert "unavailable" in fallback["provider_notice"]
+        expected = (
+            "rate limited"
+            if isinstance(failure, CloudError) and failure.status == 429
+            else "unavailable"
+        )
+        assert expected in fallback["provider_notice"]
+
+
+@pytest.mark.anyio
+@pytest.mark.parametrize("anyio_backend", ["asyncio"])
+async def test_guide_sdk_wire_format(monkeypatch, anyio_backend):
+    import json
+
+    import httpx
+
+    from gridpulse.agents.gemini_provider import Gemini
+
+    provider = Gemini(Settings(_env_file=None, GEMINI_API_KEY="mock"))
+    notes = [{"id": "one", "text": "Public note."}]
+    requests = []
+    status = 200
+
+    async def serve(request):
+        requests.append(request)
+        if status != 200:
+            return httpx.Response(status, json={"error": {"code": status, "message": "sensitive"}})
+        part = {"text": json.dumps({"ids": ["one"]})}
+        return httpx.Response(
+            200,
+            json={
+                "candidates": [
+                    {"content": {"role": "model", "parts": [part]}, "finishReason": "STOP"}
+                ]
+            },
+        )
+
+    init = httpx.AsyncClient.__init__
+
+    def intercept(self, *args, **kwargs):
+        kwargs["transport"] = httpx.MockTransport(serve)
+        init(self, *args, **kwargs)
+
+    monkeypatch.setattr(httpx.AsyncClient, "__init__", intercept)
+    assert await provider.select_guide_notes("Fixed question", notes) == ["one"]
+    request = requests[0]
+    assert request.url.path.endswith("/models/gemini-3.1-flash-lite:generateContent")
+    assert request.headers["x-goog-api-key"] == "mock"
+    config = json.loads(request.content)["generationConfig"]
+    assert config["responseMimeType"] == "application/json"
+    assert config["responseJsonSchema"]["properties"]["ids"]["items"]["enum"] == ["one"]
+    for status in (400, 429, 503):
+        with pytest.raises(CloudError) as error:
+            await provider.select_guide_notes("Fixed question", notes)
+        assert error.value.status == (429 if status == 429 else 503)
+        assert "sensitive" not in str(error.value)
+    assert len(requests) == 4

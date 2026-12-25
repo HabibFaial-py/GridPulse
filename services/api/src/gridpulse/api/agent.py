@@ -48,9 +48,9 @@ def initialize(app, settings):
 
 def capabilities(settings, user=None):
     enabled = settings.copilot_enabled
-    evaluator = user is not None and str(user) in settings.copilot_evaluators.replace(
-        " ", ""
-    ).split(",")
+    evaluator = user is not None and any(
+        str(user) == item.strip().lower() for item in settings.copilot_evaluators.split(",")
+    )
     return dict(
         enabled=enabled,
         private=enabled and settings.copilot_private_context_enabled and user is not None,
@@ -71,7 +71,9 @@ async def public_capabilities(request: Request):
 
 @router.get("/account/copilot/capabilities")
 async def account_capabilities(request: Request, account: Account):
-    return capabilities(request.app.state.settings, account[2])
+    settings = request.app.state.settings
+    allowed = capabilities(settings, account[2])
+    return {**allowed, "guide_gemini": allowed["gemini"] and settings.guide_gemini_enabled}
 
 
 @router.get("/copilot/progress/{key}")
